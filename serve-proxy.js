@@ -136,6 +136,8 @@ function getMimeType(filePath) {
         '.htm': 'text/html',
         '.css': 'text/css',
         '.js': 'application/javascript',
+        '.mjs': 'application/javascript',
+        '.wasm': 'application/wasm',
         '.json': 'application/json',
         '.png': 'image/png',
         '.jpg': 'image/jpeg',
