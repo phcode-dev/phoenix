@@ -2142,6 +2142,7 @@ define({
     "DESCRIPTION_HIDE_FIRST": "true to show the first Indent Guide line else false.",
     "DESCRIPTION_CSS_COLOR_PREVIEW": "true to display color previews in the gutter, else false.",
     "DESCRIPTION_ENABLE_AI": "true to enable AI features, false to disable AI entirely.",
+    "DESCRIPTION_SPELL_GRAMMAR_CHECK": "true to check spelling and grammar in text, Markdown and code comments (Phoenix Pro), false to turn the checker off completely.",
 
     // Emmet
     "DESCRIPTION_EMMET": "true to enable Emmet, else false.",
