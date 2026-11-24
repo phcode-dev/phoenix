@@ -22,7 +22,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const execSync = require('child_process').execSync;
+const { execSync, execFileSync } = require('child_process');
 
 /**
  * Conditionally clones the phoenix-pro repository if environment variables are set.
@@ -230,6 +230,30 @@ function generateProBuildInfo() {
     });
 }
 
+/**
+ * Downloads the large binaries that phoenix-pro does not keep in git, the same way the third party
+ * libraries of Phoenix itself are fetched at build time. Does nothing in community builds, where
+ * phoenix-pro is not present.
+ */
+function downloadProThirdPartyLibs() {
+    return new Promise((resolve, reject) => {
+        const vendorScript = path.resolve(__dirname,
+            '../src/extensionsIntegrated/phoenix-pro/tools/vendor-spell-grammar-libs.js');
+        if (!fs.existsSync(vendorScript)) {
+            console.log('Phoenix Pro third party download script not found, skipping');
+            resolve();
+            return;
+        }
+        try {
+            execFileSync(process.execPath, [vendorScript, '--wasm'], { stdio: 'inherit' });
+            resolve();
+        } catch (error) {
+            reject(new Error(`Failed to download Phoenix Pro third party libraries: ${error.message}`));
+        }
+    });
+}
+
 // Export the functions
 exports.clonePhoenixProRepo = clonePhoenixProRepo;
 exports.generateProBuildInfo = generateProBuildInfo;
+exports.downloadProThirdPartyLibs = downloadProThirdPartyLibs;
