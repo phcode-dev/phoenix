@@ -54,6 +54,7 @@
 @import "CentralControlBar.less";
 @import "Extn-PhoenixTour.less";
 @import "Extn-Terminal.less";
+@import "Extn-SpellGrammar.less";
 @import "Extn-TypeScriptSupport.less";
 @import "UserProfile.less";
 @import "phoenix-pro.less";
@@ -537,7 +538,8 @@ a, img {
 }
 
 #status-indicators {
-    > div:hover{
+    > div:hover,
+    > div[aria-pressed="true"] {
         background-color: @bc-status-btn-hover;
         .dark & {
             background-color: @dark-bc-status-btn-hover;
@@ -4137,6 +4139,37 @@ body:has(.quick-open-floating-overlay) .quick-search-container {
     }
 }
 
+#status-indicators #status-spell-grammar {
+    width: 15px;
+    border-right: 1px solid @bc-panel-border;
+
+    .dark & {
+        border-right-color: @dark-bc-panel-separator;
+    }
+
+    svg {
+        width: 15px;
+        height: 15px;
+        vertical-align: middle;
+        fill: currentColor;
+    }
+
+    &.typos-errors {
+        color: @warn-underline-text;
+    }
+
+    &.typos-valid {
+        color: var(--bc-inspection-valid);
+    }
+
+    &.typos-disabled svg {
+        fill: @bc-text-alt;
+        stroke: @bc-text-thin;
+        stroke-width: 32;
+        opacity: @bc-disabled-opacity;
+    }
+}
+
 .inspection-disabled {
     background: url(images/topcoat-inactive-15.svg) 9px 5px no-repeat;
 }
@@ -4158,7 +4191,19 @@ body:has(.quick-open-floating-overlay) .quick-search-container {
 }
 
 .inspection-valid {
-    background: url(images/topcoat-okay-15.svg) 9px 5px no-repeat;
+    position: relative;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 5px;
+        left: 9px;
+        width: 15px;
+        height: 15px;
+        background-color: var(--bc-inspection-valid);
+        -webkit-mask: url(images/topcoat-okay-15.svg) center / contain no-repeat;
+        mask: url(images/topcoat-okay-15.svg) center / contain no-repeat;
+    }
 }
 
 .line-icon-problem_type_error {
