@@ -1,0 +1,84 @@
+#spell-grammar-panel {
+    #spell-grammar-state {
+        padding: 6px 12px;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    [role="grid"] {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        overflow-anchor: none;
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    [role="row"] {
+        display: grid;
+        grid-template-columns: 7ch minmax(6ch, 7em) minmax(6ch, 24%) minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        height: var(--spell-grammar-row-height);
+        padding: 0 12px;
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        span:first-child {
+            text-align: end;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .spell-grammar-header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: @bc-panel-bg;
+        border-bottom: 1px solid @bc-panel-separator;
+
+        .dark & {
+            background-color: @dark-bc-panel-bg;
+            border-color: @dark-bc-panel-separator;
+        }
+
+        span {
+            font-weight: @font-weight-semibold;
+        }
+    }
+
+    .spell-grammar-rows {
+        position: relative;
+
+        [role="row"] {
+            position: absolute;
+            inset-inline: 0;
+            cursor: pointer;
+
+            &:hover {
+                background-color: @bc-bg-highlight;
+
+                .dark & {
+                    background-color: @dark-bc-bg-highlight;
+                }
+            }
+
+            &[aria-selected="true"] {
+                background-color: @bc-panel-bg-selected-table;
+
+                .dark & {
+                    background-color: @dark-bc-panel-bg-selected-table;
+                }
+            }
+        }
+    }
+}
