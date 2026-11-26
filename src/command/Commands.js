@@ -206,6 +206,9 @@ define(function (require, exports, module) {
     /** Toggles auto close brackets */
     exports.TOGGLE_CLOSE_BRACKETS       = "edit.autoCloseBrackets";     // EditorOptionHandlers.js      _getToggler()
 
+    /** Shows corrections for the writing hint at the cursor. */
+    exports.EDIT_TYPOS_QUICK_FIX        = "edit.typosQuickFix";
+
     /** Shows code hints */
     exports.SHOW_CODE_HINTS             = "edit.showCodeHints";         // CodeHintManager.js           _startNewSession()
 
