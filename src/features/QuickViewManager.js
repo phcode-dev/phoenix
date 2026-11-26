@@ -143,7 +143,8 @@
  * 1. `end` : Indicates the end cursor position to which the quick view is valid. These are generally used to highlight
  *    the hovered section of the text in the editor.
  * 1. `content`: Either `HTML` as text, a `DOM Node` or a `Jquery Element`.
- * 1. `editsDoc`: Optional, set to true if the quick view can edit the active document.
+ * 1. `editsDoc`: Optional, set to true to keep the quick view open across document edits.
+ * 1. `onShown`, `onHidden`: Optional callbacks for work that should only run while the preview is mounted.
  *
  * #### Modifying the QuickView content after resolving `getQuickView` promise
  * Some advanced/interactive extensions may need to do dom operations on the quick view content.
@@ -304,11 +305,14 @@ define(function (require, exports, module) {
      * @private
      */
     function hidePreview() {
+        currentQueryID++;
         if (!popoverState) {
             return;
         }
 
         if (popoverState.visible) {
+            exports.off(_EVENT_POPUP_CONTENT_MUTATED);
+            popoverState.results.forEach(result => result.onHidden && result.onHidden());
             popoverState.marker.clear();
             $previewContent.empty();
             $previewContainer.hide();
@@ -379,12 +383,13 @@ define(function (require, exports, module) {
         if(!popover.end){
             return true;
         }
-        return editor.indexFromPos(popover.start) > editor.indexFromPos(result.end);
+        return editor.indexFromPos(result.end) > editor.indexFromPos(popover.end);
     }
 
     function _createPopoverState(editor, popoverResults) {
         if (popoverResults && popoverResults.length) {
             let popover = {
+                results: popoverResults,
                 content: $("<div id='quick-view-popover-root'></div>")
             };
             // Each provider return popover { start, end, content}
@@ -497,6 +502,11 @@ define(function (require, exports, module) {
             popoverState.visible = true;
             positionPreview(editor, popoverState.xpos, popoverState.ytop, popoverState.ybot);
 
+            if (!popoverState) {
+                return;
+            }
+            popoverState.results.forEach(result => result.onShown && result.onShown());
+
             exports.off(_EVENT_POPUP_CONTENT_MUTATED);
             exports.on(_EVENT_POPUP_CONTENT_MUTATED, ()=>{
                 if(!popoverState || !editor){
@@ -533,11 +543,12 @@ define(function (require, exports, module) {
         token = editor.getToken(pos);
         currentQueryID++;
         let savedQueryId = currentQueryID;
-        popoverState = await queryPreviewProviders(editor, pos, token);
+        const next = await queryPreviewProviders(editor, pos, token);
         if(savedQueryId === currentQueryID){
             // this is to prevent race conditions. For Eg., if the preview provider takes time to generate a preview,
             // another query might have happened while the last query is still in progress. So we only render the most
             // recent QueryID
+            popoverState = next;
             _renderPreview(editor);
         }
     }
@@ -727,7 +738,12 @@ define(function (require, exports, module) {
         setEnabled(enableQuickView);
     }
 
-    function _forceShow(popover) {
+    /** Open a provider's preview by keyboard or menu without waiting for a hover. */
+    function showQuickView(editor, result) {
+        showPopover(_createPopoverState(editor, [result]));
+    }
+
+    function showPopover(popover) {
         hidePreview();
         _currentMousePos = {
             clientX: popover.xpos,
@@ -738,8 +754,9 @@ define(function (require, exports, module) {
     }
 
     function _handleEscapeKeyEvent(event) {
-        if(isQuickViewShown()){
-            hidePreview();
+        const wasVisible = isQuickViewShown();
+        hidePreview();
+        if (wasVisible) {
             event.preventDefault();
             event.stopPropagation();
             return true;
@@ -804,10 +821,11 @@ define(function (require, exports, module) {
 
     // For unit testing
     exports._queryPreviewProviders  = queryPreviewProviders;
-    exports._forceShow              = _forceShow;
+    exports._forceShow              = showPopover;
 
     exports.registerQuickViewProvider = registerQuickViewProvider;
     exports.removeQuickViewProvider   = removeQuickViewProvider;
+    exports.showQuickView = showQuickView;
     exports.isQuickViewShown = isQuickViewShown;
     exports.lockQuickView = lockQuickView;
     exports.unlockQuickView = unlockQuickView;

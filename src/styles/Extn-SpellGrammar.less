@@ -82,3 +82,54 @@
         }
     }
 }
+
+#spell-grammar-panel {
+    .typos-description {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+
+        span:first-child {
+            text-align: start;
+        }
+    }
+
+    .typos-row-fix {
+        flex: none;
+        visibility: hidden;
+    }
+
+    [role="row"]:hover .typos-row-fix,
+    [role="row"]:focus-within .typos-row-fix,
+    [aria-selected="true"] .typos-row-fix {
+        visibility: visible;
+    }
+}
+
+.typos-quick-fix {
+    align-self: stretch;
+    max-width: 32em;
+    max-height: 50vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    text-align: start;
+
+    .typos-choices label {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin: 4px 0;
+        cursor: pointer;
+    }
+
+    .typos-choices input {
+        flex: none;
+        margin: 0;
+    }
+
+    [role="status"]:not(:empty),
+    .typos-apply {
+        margin-top: 6px;
+    }
+}

@@ -86,7 +86,7 @@ define(function (require, exports, module) {
     };
 
     /**
-     * Event triggered before the context menu opens.
+     * Event triggered before the context menu opens, with the triggering mouse event or location.
      * @event EVENT_BEFORE_CONTEXT_MENU_OPEN
      */
     const EVENT_BEFORE_CONTEXT_MENU_OPEN = "beforeContextMenuOpen";
@@ -1642,7 +1642,7 @@ define(function (require, exports, module) {
                 posLeft = Math.max(0, posLeft - $parentMenuItem.outerWidth() - $menuWindow.outerWidth());
             }
         } else {
-            this.trigger(EVENT_BEFORE_CONTEXT_MENU_OPEN);
+            this.trigger(EVENT_BEFORE_CONTEXT_MENU_OPEN, mouseOrLocation);
 
             // close all other dropdowns
             closeAll();

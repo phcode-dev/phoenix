@@ -165,6 +165,24 @@ define(function (require, exports, module) {
                 await toggleOption(Commands.TOGGLE_WORD_WRAP, "Toggle word-wrap");
             });
 
+            it("only runs a provider's visible work between showing and dismissing its preview", function () {
+                const events = [];
+                const preview = {
+                    start: {line: 3, ch: 10},
+                    end: {line: 3, ch: 12},
+                    content: testWindow.document.createElement("button"),
+                    onShown: () => events.push("shown"),
+                    onHidden: () => events.push("hidden")
+                };
+                QuickViewManager.showQuickView(editor, preview);
+                expect(preview.content.isConnected).toBeTrue();
+                expect(events).toEqual(["shown"]);
+                QuickViewManager.hideQuickView();
+                QuickViewManager.hideQuickView();
+                expect(preview.content.isConnected).toBeFalse();
+                expect(events).toEqual(["shown", "hidden"]);
+            });
+
             it("popover is dismissed on escape key press", async function () {
                 let $popover  = testWindow.$("#quick-view-container");
                 expect($popover.length).toEqual(1);
