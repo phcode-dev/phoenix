@@ -120,7 +120,8 @@ The promise returned should resolve to an object with the following contents:
 1. `end` : Indicates the end cursor position to which the quick view is valid. These are generally used to highlight
    the hovered section of the text in the editor.
 1. `content`: Either `HTML` as text, a `DOM Node` or a `Jquery Element`.
-1. `editsDoc`: Optional, set to true if the quick view can edit the active document.
+1. `editsDoc`: Optional, set to true to keep the quick view open across document edits.
+1. `onShown`, `onHidden`: Optional callbacks for work that should only run while the preview is mounted.
 
 #### Modifying the QuickView content after resolving `getQuickView` promise
 Some advanced/interactive extensions may need to do dom operations on the quick view content.
@@ -166,10 +167,17 @@ will be present in `popovers[i].providerInfo` object.
 An array of popovers that needs to be rendered, or nothing(to render the original popover parameter as is).
 
 * [features/QuickViewManager](#module_features/QuickViewManager)
+    * [.showQuickView()](#module_features/QuickViewManager..showQuickView)
     * [.isQuickViewShown()](#module_features/QuickViewManager..isQuickViewShown) ⇒ <code>boolean</code>
     * [.lockQuickView()](#module_features/QuickViewManager..lockQuickView) : <code>function</code>
     * [.unlockQuickView()](#module_features/QuickViewManager..unlockQuickView) : <code>function</code>
 
+<a name="module_features/QuickViewManager..showQuickView"></a>
+
+### features/QuickViewManager.showQuickView()
+Open a provider's preview by keyboard or menu without waiting for a hover.
+
+**Kind**: inner method of [<code>features/QuickViewManager</code>](#module_features/QuickViewManager)  
 <a name="module_features/QuickViewManager..isQuickViewShown"></a>
 
 ### features/QuickViewManager.isQuickViewShown() ⇒ <code>boolean</code>
