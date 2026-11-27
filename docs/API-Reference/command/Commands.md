@@ -357,6 +357,30 @@ Opens a new line below current line
 Toggles auto close brackets
 
 **Kind**: global variable  
+<a name="EDIT_TYPOS_QUICK_FIX"></a>
+
+## EDIT\_TYPOS\_QUICK\_FIX
+Shows corrections for the writing hint at the cursor.
+
+**Kind**: global variable  
+<a name="NAVIGATE_NEXT_TYPO"></a>
+
+## NAVIGATE\_NEXT\_TYPO
+Opens the corrections for the next writing hint in the current file.
+
+**Kind**: global variable  
+<a name="NAVIGATE_PREV_TYPO"></a>
+
+## NAVIGATE\_PREV\_TYPO
+Opens the corrections for the previous writing hint in the current file.
+
+**Kind**: global variable  
+<a name="VIEW_TYPOS_SETTINGS"></a>
+
+## VIEW\_TYPOS\_SETTINGS
+Opens the Typos panel on its dictionary and settings.
+
+**Kind**: global variable  
 <a name="SHOW_CODE_HINTS"></a>
 
 ## SHOW\_CODE\_HINTS

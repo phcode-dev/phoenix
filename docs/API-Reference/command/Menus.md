@@ -624,7 +624,7 @@ overflow items are hidden and a hamburger button appears with a dropdown listing
 <a name="event_EVENT_BEFORE_CONTEXT_MENU_OPEN"></a>
 
 ## "EVENT_BEFORE_CONTEXT_MENU_OPEN"
-Event triggered before the context menu opens.
+Event triggered before the context menu opens, with the triggering mouse event or location.
 
 **Kind**: event emitted  
 <a name="event_EVENT_BEFORE_CONTEXT_MENU_CLOSE"></a>
