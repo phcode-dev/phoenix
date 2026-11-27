@@ -240,6 +240,30 @@
     }
 }
 
+.editor-text-fragment-style-hint {
+    text-decoration: underline dotted rgba(40, 147, 239, 0.6);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+
+    .dark & {
+        text-decoration-color: rgba(107, 190, 255, 0.55);
+    }
+}
+
+.CodeMirror .quick-view-highlight {
+    &.spell-grammar-spelling {
+        background-color: rgba(130, 184, 57, 0.22) !important;
+    }
+
+    &.spell-grammar-grammar {
+        background-color: rgba(107, 190, 255, 0.2) !important;
+    }
+
+    &.spell-grammar-style {
+        background-color: transparent !important;
+    }
+}
+
 #quick-view-container:has(.typos-card) {
     &.preview-bubble-above {
         margin-top: 6px;
