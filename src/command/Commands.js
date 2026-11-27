@@ -215,6 +215,9 @@ define(function (require, exports, module) {
     /** Opens the corrections for the previous writing hint in the current file. */
     exports.NAVIGATE_PREV_TYPO          = "navigate.prevTypo";
 
+    /** Opens the Typos panel on its dictionary and settings. */
+    exports.VIEW_TYPOS_SETTINGS         = "view.spellGrammarSettings";
+
     /** Shows code hints */
     exports.SHOW_CODE_HINTS             = "edit.showCodeHints";         // CodeHintManager.js           _startNewSession()
 
