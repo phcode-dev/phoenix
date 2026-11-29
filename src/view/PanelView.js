@@ -511,10 +511,13 @@ define(function (require, exports, module) {
             const isVisible = tabRect.left >= stripRect.left - slack &&
                 tabRect.right <= stripRect.right + slack;
             if (!isVisible) {
-                const $tab = $(this);
+                const panelId = $(this).data("panel-id");
+                const panel = _panelMap[panelId];
                 hidden.push({
-                    panelId: $tab.data("panel-id"),
-                    title: $tab.find(".bottom-panel-tab-title").text()
+                    panelId: panelId,
+                    // The pinned Quick Access tab has no label in the strip,
+                    // so the name comes from the panel instead of the tab
+                    title: panel ? panel._tabTitle : ""
                 });
             }
         });
@@ -549,18 +552,21 @@ define(function (require, exports, module) {
             const panel = _panelMap[item.panelId];
             const iconSrc = (panel && panel._options && panel._options.iconSvg)
                 || "styles/images/panel-icon-default.svg";
-            const iconStyle = "width:14px;height:14px;margin-right:6px;vertical-align:middle;"
-                + "mask-image:url('" + iconSrc + "');-webkit-mask-image:url('" + iconSrc + "')";
-            const iconHtml = '<span class="panel-titlebar-icon" style="' + iconStyle + '"></span>';
-            const activeClass = item.panelId === _activeId ? ' style="font-weight:600"' : '';
+            const maskUrl = "url('" + iconSrc + "')";
+            const $icon = $('<span class="panel-titlebar-icon"></span>');
+            $icon[0].style.maskImage = maskUrl;
+            $icon[0].style.webkitMaskImage = maskUrl;
+            const $item = $('<div class="bottom-panel-overflow-item"></div>')
+                .toggleClass("active", item.panelId === _activeId)
+                .append($icon)
+                .append($('<span class="bottom-panel-overflow-item-title"></span>').text(item.title));
             return {
-                html: '<div class="dropdown-tab-item"' + activeClass + '>'
-                    + iconHtml + '<span>' + item.title + '</span></div>',
+                $html: $item,
                 enabled: true
             };
         });
 
-        _overflowDropdown.dropdownExtraClasses = "dropdown-overflow-menu";
+        _overflowDropdown.dropdownExtraClasses = "dropdown-overflow-menu bottom-panel-overflow-menu";
 
         // Position at the overflow button
         const btnRect = _$overflowBtn[0].getBoundingClientRect();
