@@ -235,21 +235,34 @@
     .bottom-panel-tab-close-btn {
         margin-left: 0.8rem;
     }
-    /* Fix all collapsed tabs to the same width so the UI doesn't shake
-       when switching active tab. The width matches the active tab's
-       natural content (icon + close button) using fixed px since the
-       icon has a fixed size. */
-    .bottom-panel-tab {
-        min-width: 63px;
-        box-sizing: border-box;
-        justify-content: center;
+}
+
+.dropdownbutton-popup.bottom-panel-overflow-menu {
+    max-height: 260px;
+
+    li a {
+        padding: 5px 14px;
     }
-    .bottom-panel-tab:not(.active) .bottom-panel-tab-close-btn {
-        display: none;
+}
+
+.bottom-panel-overflow-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    .panel-titlebar-icon {
+        flex: 0 0 auto;
+        width: 14px;
+        height: 14px;
+        color: @bc-text-thin-quiet;
+
+        .dark & {
+            color: @dark-bc-text-quiet;
+        }
     }
-    /* Pinned Quick Access tab: icon-only, keeps its natural width */
-    .bottom-panel-tab.bottom-panel-tab-default {
-        min-width: auto;
+
+    &.active .bottom-panel-overflow-item-title {
+        font-weight: 600;
     }
 }
 
