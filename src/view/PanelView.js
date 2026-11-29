@@ -412,15 +412,20 @@ define(function (require, exports, module) {
         });
     }
 
-    /**
-     * Check if the tab bar is overflowing and collapse tabs to icons if so.
-     * Only collapses tabs that have an icon available.
-     * @private
-     */
     /** @type {jQueryObject} Overflow dropdown button */
     let _$overflowBtn = null;
 
     let _checkTabOverflowTimer = null;
+
+    /**
+     * How far the tabs may stick out of the strip and still count as fitting.
+     * Layout isn't pixel exact when the UI is zoomed, so the edges can be a
+     * fraction of a pixel apart even when everything fits.
+     * @const
+     * @type {number}
+     * @private
+     */
+    const TAB_FIT_TOLERANCE = 1;
 
     function _checkTabOverflow() {
         // Coalesce multiple calls (e.g. rapid tab adds) and defer to the
@@ -431,26 +436,48 @@ define(function (require, exports, module) {
         _checkTabOverflowTimer = requestAnimationFrame(_doCheckTabOverflow);
     }
 
+    /**
+     * Whether the tabs need more room than the strip has for them.
+     *
+     * The overflow button takes its width from the strip, so that width is
+     * counted back in. Otherwise the button would stay on for a tab that only
+     * the button itself is covering. Scrolling doesn't change the answer, and
+     * whenever it is true _getHiddenTabs finds at least one tab, so the
+     * button never opens an empty menu.
+     * @return {boolean}
+     * @private
+     */
+    function _tabsOverflowStrip() {
+        const strip = _$tabsOverflow[0];
+        const tabs = strip.querySelectorAll(".bottom-panel-tab");
+        if (!tabs.length) {
+            return false;
+        }
+        const tabsWidth = tabs[tabs.length - 1].getBoundingClientRect().right -
+            tabs[0].getBoundingClientRect().left;
+        const overflowBtnWidth = _$overflowBtn ? _$overflowBtn[0].getBoundingClientRect().width : 0;
+        const roomForTabs = strip.getBoundingClientRect().width + overflowBtnWidth;
+        return tabsWidth > roomForTabs + TAB_FIT_TOLERANCE;
+    }
+
+    /**
+     * Fit the tabs into the strip: labels when there is room, icons only when
+     * there isn't, and the overflow button only when the icons don't fit either.
+     * @private
+     */
     function _doCheckTabOverflow() {
         _checkTabOverflowTimer = null;
         if (!_$tabBar) {
             return;
         }
 
-        // Remove collapsed state first to measure true width.
-        // Use a 1px tolerance to avoid sub-pixel rounding flicker at
-        // boundary sizes (e.g. scrollWidth 678 vs clientWidth 677).
+        // The labels have to be showing to know whether they fit
         _$tabBar.removeClass("bottom-panel-tabs-collapsed");
-        const isOverflowing = _$tabsOverflow[0].scrollWidth > _$tabsOverflow[0].clientWidth + 1;
-        _$tabBar.toggleClass("bottom-panel-tabs-collapsed", isOverflowing);
+        const isCollapsed = _tabsOverflowStrip();
+        _$tabBar.toggleClass("bottom-panel-tabs-collapsed", isCollapsed);
 
-        // Check if still overflowing after collapse
-        const stillOverflowing = isOverflowing &&
-            _$tabsOverflow[0].scrollWidth > _$tabsOverflow[0].clientWidth;
-
-        // Show/hide overflow button
         if (_$overflowBtn) {
-            _$overflowBtn.toggle(stillOverflowing);
+            _$overflowBtn.toggle(isCollapsed && _tabsOverflowStrip());
         }
 
         // Show tooltip on hover only in collapsed mode (title text is hidden).
@@ -460,7 +487,7 @@ define(function (require, exports, module) {
             if ($tab.data("panel-id") === _defaultPanelId) {
                 return;
             }
-            if (isOverflowing) {
+            if (isCollapsed) {
                 $tab.attr("title", $tab.find(".bottom-panel-tab-title").text());
             } else {
                 $tab.removeAttr("title");
@@ -469,17 +496,20 @@ define(function (require, exports, module) {
     }
 
     /**
-     * Get the list of hidden (not fully visible) panel tabs.
+     * Get the tabs that are cut off by the strip or scrolled out of it.
      * @return {Array<{panelId: string, title: string}>}
      * @private
      */
     function _getHiddenTabs() {
         const hidden = [];
-        const barRect = _$tabsOverflow[0].getBoundingClientRect();
+        const stripRect = _$tabsOverflow[0].getBoundingClientRect();
+        // Half the tolerance on each edge adds up to the whole of it across the
+        // strip, which keeps this in step with _tabsOverflowStrip
+        const slack = TAB_FIT_TOLERANCE / 2;
         _$tabsOverflow.find(".bottom-panel-tab").each(function () {
             const tabRect = this.getBoundingClientRect();
-            const isVisible = tabRect.left >= barRect.left &&
-                tabRect.right <= (barRect.right + 2);
+            const isVisible = tabRect.left >= stripRect.left - slack &&
+                tabRect.right <= stripRect.right + slack;
             if (!isVisible) {
                 const $tab = $(this);
                 hidden.push({
@@ -509,6 +539,9 @@ define(function (require, exports, module) {
 
         const hidden = _getHiddenTabs();
         if (!hidden.length) {
+            // Nothing is hidden, so the button shouldn't be showing at all.
+            // Bring it back in line instead of leaving a button that does nothing.
+            _checkTabOverflow();
             return;
         }
 
@@ -872,6 +905,8 @@ define(function (require, exports, module) {
         if (_$tabsOverflow) {
             _$tabsOverflow.find('.bottom-panel-tab[data-panel-id="' + this.panelID + '"] .bottom-panel-tab-title')
                 .text(newTitle);
+            // A longer or shorter label changes what fits in the strip
+            _checkTabOverflow();
         }
     };
 
