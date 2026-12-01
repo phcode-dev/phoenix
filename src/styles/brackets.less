@@ -259,25 +259,26 @@ html, body {
 // the style for .error.error will take precedence due to its higher specificity.
 .editor-text-fragment-error.editor-text-fragment-error.editor-text-fragment-error.editor-text-fragment-error{
     padding-bottom: 1px;
-    background: url('images/wavy-error.svg') repeat-x bottom left;
+    .editor-underline(@editor-underline-error) !important;
 }
 
 .editor-text-fragment-warn.editor-text-fragment-warn.editor-text-fragment-warn {
     padding-bottom: 1px;
-    background: url('images/wavy-warn.svg') repeat-x bottom left;
-    .dark &{
-        background: url('images/wavy-warn-dark.svg') repeat-x bottom left;
+    .editor-underline(@editor-underline-warn) !important;
+
+    .dark & {
+        .editor-underline(@dark-editor-underline-warn) !important;
     }
 }
 
 .editor-text-fragment-spell-error.editor-text-fragment-spell-error {
     padding-bottom: 1px;
-    background: url('images/wavy-spell-error.svg') repeat-x bottom left;
+    .editor-underline(@editor-underline-spelling) !important;
 }
 
 .editor-text-fragment-info {
     padding-bottom: 1px;
-    background: url('images/wavy-info.svg') repeat-x bottom left;
+    .editor-underline(@editor-underline-info) !important;
 }
 
 // LSP DiagnosticTag text styles, added on top of the squiggle classes above:
@@ -287,8 +288,11 @@ html, body {
     opacity: 0.6;
 }
 
-.editor-text-fragment-deprecated {
-    text-decoration: line-through;
+.editor-text-fragment-deprecated.editor-text-fragment-deprecated.editor-text-fragment-deprecated.editor-text-fragment-deprecated.editor-text-fragment-deprecated {
+    border-bottom: @editor-underline-thickness solid var(--editor-underline-color, transparent);
+    text-decoration-line: line-through !important;
+    text-decoration-color: currentColor !important;
+    text-decoration-thickness: auto !important;
 }
 
 .hidden-element{
