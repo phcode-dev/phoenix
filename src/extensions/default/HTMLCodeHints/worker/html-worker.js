@@ -48,6 +48,18 @@
         }
     }
 
+    /**
+     * Some rules also count the line break at the end, and the doctype rule counts the space after the word.
+     * We drop those so that the underline doesn't run past the word or onto the next line.
+     */
+    function _getEndOffset(text, message) {
+        const start = message.offset;
+        const errorText = text.slice(start, start + (message.size || 0))
+            .replace(/^(<!doctype)\s$/i, "$1")
+            .replace(/[\r\n]+$/, "");
+        return start + errorText.length;
+    }
+
     async function htmlLint(params) {
         let errorMessage = setupValidator(params.config, params.configID);
         if(errorMessage) {
@@ -74,7 +86,7 @@
                         // than can span multiple lines.
                         highlightOffset: (message.size || 1),
                         start: message.offset,
-                        end: message.offset + (message.size || 1) - 1,
+                        end: _getEndOffset(params.text, message),
                         severity: message.severity,
                         message: message.message,
                         ruleId: message.ruleId,
