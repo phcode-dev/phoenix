@@ -218,5 +218,51 @@ define(function (require, exports, module) {
             expect(codeInspectionResults[0].result.errors[0].pos).toEql({line: 1, ch: 1});
             expect(codeInspectionResults[0].result.errors[0].endPos).toEql({line: 1, ch: 5});
         }, 5000);
+
+        function _getMarkedTexts() {
+            const editor = EditorManager.getActiveEditor();
+            return editor.getAllMarks("codeInspector").map(mark=>{
+                const range = mark.find();
+                return editor.getTextBetween(range.from, range.to);
+            }).sort();
+        }
+
+        async function _validateMarkedTexts(content, expectedTexts) {
+            const testFile = "test_marks.html";
+            await jsPromise(SpecRunnerUtils.createTextFile(testProjectsFolder + testFile, content, FileSystem));
+            await awaitsFor(async ()=>{
+                await _siwtchFilesTo(testFile);
+                return JSON.stringify(_getMarkedTexts()) === JSON.stringify([...expectedTexts].sort());
+            }, ()=>`marks to be ${expectedTexts} but got ${JSON.stringify(_getMarkedTexts())}`, 8000, 500);
+            await SpecRunnerUtils.deletePathAsync(testProjectsFolder + testFile, true, FileSystem);
+        }
+
+        it("should underline the whole word, value or tag till its last character", async function () {
+            await _validateMarkedTexts('<!DOCTYPE html>\n<html lang="en">\n<head><title>a</title></head>\n<body>\n' +
+                '<div id="same"></div>\n<div id="same"></div>\n' +
+                '<button type="sumbit">a</button>\n' +
+                '<center>a</center>\n' +
+                '<a href="a"><a href="b">c</a></a>\n' +
+                '</body>\n</html>\n',
+            ["same", "sumbit", "center", "center", "a"]);
+        }, 20000);
+
+        it("should underline stay within the word at the end of a line or file", async function () {
+            await _validateMarkedTexts('<!DOCTYPE html>\n<html lang="en">\n<head><title>a</title></head>\n<body>\n' +
+                '<p>&foo;\n</p>\n' +
+                '</body>\n</html>\n<div',
+            ["&foo;", "<div"]);
+        }, 20000);
+
+        it("should underline not include the space or line break after the error", async function () {
+            const configPath = path.join(testProjectsFolder, ".htmlvalidate.json");
+            await jsPromise(SpecRunnerUtils.createTextFile(configPath,
+                '{"extends": ["html-validate:recommended"]}', FileSystem));
+            await _validateMarkedTexts('<!doctype html>\n<html lang="en">\n<head><title>a</title></head>\n<body>\n' +
+                '<p>a</p>   \n<p>b</p>\n' +
+                '</body>\n</html>\n',
+            ["<!doctype", "   "]);
+            await SpecRunnerUtils.deletePathAsync(configPath, true, FileSystem);
+        }, 20000);
     });
 });
