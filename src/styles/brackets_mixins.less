@@ -141,3 +141,13 @@
     -webkit-animation: @name @duration @ease @delay @iteration-count;
     animation: @name @duration @ease @delay @iteration-count;
 }
+
+.editor-underline(@color, @style: solid) {
+    --editor-underline-color: @color;
+    text-decoration-line: underline;
+    text-decoration-style: @style;
+    text-decoration-color: @color;
+    text-decoration-thickness: @editor-underline-thickness;
+    text-decoration-skip-ink: none;
+    text-underline-offset: @editor-underline-offset;
+}

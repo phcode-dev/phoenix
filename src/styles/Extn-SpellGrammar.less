@@ -485,20 +485,16 @@
         min-width: 0;
         padding-bottom: 2px;
         overflow: hidden;
-        background: url("images/wavy-spell-error.svg") repeat-x left bottom;
         text-overflow: ellipsis;
+        .editor-underline(@editor-underline-spelling);
     }
 
     .typos-with-message .typos-error-text {
-        background-image: url("images/wavy-info.svg");
+        .editor-underline(@editor-underline-info);
     }
 
     [data-type="style"] .typos-error-text {
-        padding-bottom: 0;
-        background: none;
-        text-decoration: underline dotted rgba(40, 147, 239, 0.6);
-        text-decoration-thickness: 1.5px;
-        text-underline-offset: 4px;
+        .editor-underline(rgba(40, 147, 239, 0.6), dotted);
 
         .dark & {
             text-decoration-color: rgba(107, 190, 255, 0.55);
@@ -1043,12 +1039,11 @@
 }
 
 .editor-text-fragment-style-hint {
-    text-decoration: underline dotted rgba(40, 147, 239, 0.6);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 4px;
+    padding-bottom: 1px;
+    .editor-underline(rgba(40, 147, 239, 0.6), dotted) !important;
 
     .dark & {
-        text-decoration-color: rgba(107, 190, 255, 0.55);
+        text-decoration-color: rgba(107, 190, 255, 0.55) !important;
     }
 }
 
