@@ -222,6 +222,9 @@ define(function (require, exports, module) {
      */
     let DIVIDER = "---";
     let SUBMENU = "SUBMENU";
+    // On its way to a lower row of a submenu the pointer crosses other items of the menu. The submenu only
+    // gives way to one of them once the pointer has stayed there for this long.
+    const SUB_MENU_CLOSE_DELAY_MS = 200;
 
     /**
      * Maps menuID's to Menu objects
@@ -769,7 +772,7 @@ define(function (require, exports, module) {
                 const currentWidth = window.getComputedStyle(this).width;
                 $menuAnchor.removeClass("use-invisible-for-width-compute");
                 $(this).css('min-width', currentWidth);
-                self.closeSubMenu();
+                self.closeSubMenuSoon();
                 // now show selection
                 $menuItem.parent().find(".menuAnchor").removeClass("selected");
                 if (!$menuAnchor.hasClass('disabled')) {
@@ -778,7 +781,7 @@ define(function (require, exports, module) {
             });
             $menuItem.on("mouseleave", function () {
                 $(this).css('min-width', '');
-                self.closeSubMenu();
+                self.closeSubMenuSoon();
                 $menuItem.find(".menuAnchor").removeClass("selected");
             });
         }
@@ -928,6 +931,7 @@ define(function (require, exports, module) {
         subMenuItemMap[menuItemID] = menu;
 
         menu.parentMenuItem = menuItem;
+        menu._parentMenu = this;
 
         // create MenuItem DOM
         // Create the HTML MenuItem
@@ -944,19 +948,31 @@ define(function (require, exports, module) {
             const currentWidth = window.getComputedStyle(this).width;
             $menuAnchor.removeClass("use-invisible-for-width-compute");
             $(this).css('min-width', currentWidth);
-            if (self.openSubMenu && self.openSubMenu.id === menu.id) {
+            // A click elsewhere closes the submenu without a word to this menu, so check that it is open
+            if (self.openSubMenu === menu && menu.isOpen()) {
+                self._keepSubMenus();
                 return;
             }
-            self.closeSubMenu();
-            self.openSubMenu = menu;
-            menu.open();
-            $menuItem.parent().find(".menuAnchor").removeClass("selected");
-            $menuItem.find(".menuAnchor").addClass("selected");
+            self._replaceSubMenu(function () {
+                self.closeSubMenu();
+                self.openSubMenu = menu;
+                menu.open();
+                $menuItem.parent().find(".menuAnchor").removeClass("selected");
+                $menuItem.find(".menuAnchor").addClass("selected");
+            });
         });
 
         $menuItem.on("mouseleave", function () {
             $(this).css('min-width', '');
             $menuItem.find(".menuAnchor").removeClass("selected");
+            if (self.openSubMenu !== menu) {
+                // The pointer didn't stay long enough to open this submenu in place of the open one
+                self.closeSubMenuSoon();
+            }
+        });
+
+        $(_getHTMLMenu(id)).children(".dropdown-menu").on("mouseenter", function () {
+            self._keepSubMenus();
         });
 
         // Insert menu item
@@ -1026,9 +1042,48 @@ define(function (require, exports, module) {
     };
 
     /**
+     * The pointer is inside a submenu of this menu, so neither that submenu nor one above it may close.
+     * @private
+     */
+    Menu.prototype._keepSubMenus = function () {
+        for (let menu = this; menu; menu = menu._parentMenu) {
+            clearTimeout(menu._subMenuTimer);
+        }
+    };
+
+    /**
+     * Runs what takes the place of the open submenu. While a submenu is open this waits for a moment, as the
+     * pointer may only be crossing an item on its way into the submenu.
+     * @param {function} action
+     * @private
+     */
+    Menu.prototype._replaceSubMenu = function (action) {
+        clearTimeout(this._subMenuTimer);
+        if (!this.openSubMenu || !this.openSubMenu.isOpen()) {
+            action();
+            return;
+        }
+        this._subMenuTimer = setTimeout(() => {
+            // A click may have closed the whole menu by now
+            if ($(_getHTMLMenu(this.id)).children(".dropdown-menu").is(":visible")) {
+                action();
+            }
+        }, SUB_MENU_CLOSE_DELAY_MS);
+    };
+
+    /**
+     * Closes the open submenu in a moment, unless the pointer gets into it by then. Items that were not added
+     * with addMenuItem() should call this when the pointer enters them.
+     */
+    Menu.prototype.closeSubMenuSoon = function () {
+        this._replaceSubMenu(() => this.closeSubMenu());
+    };
+
+    /**
      * Closes the submenu if the menu has a submenu open.
      */
     Menu.prototype.closeSubMenu = function () {
+        clearTimeout(this._subMenuTimer);
         if (this.openSubMenu) {
             this.openSubMenu.close();
             this.openSubMenu = null;
@@ -1641,11 +1696,13 @@ define(function (require, exports, module) {
             if (clip.right > 0) {
                 posLeft = Math.max(0, posLeft - $parentMenuItem.outerWidth() - $menuWindow.outerWidth());
             }
+            $parentMenuItem.addClass("sub-menu-open");
         } else {
             this.trigger(EVENT_BEFORE_CONTEXT_MENU_OPEN, mouseOrLocation);
 
-            // close all other dropdowns
+            // close all other dropdowns, and the submenu a click elsewhere left behind
             closeAll();
+            this.closeSubMenu();
 
             posTop = mouseOrLocation.pageY;
             posLeft = mouseOrLocation.pageX;
@@ -1682,6 +1739,7 @@ define(function (require, exports, module) {
     ContextMenu.prototype.close = function () {
         if (this.parentMenuItem) {
             this.trigger(EVENT_BEFORE_SUB_MENU_CLOSE);
+            $(_getHTMLMenuItem(this.parentMenuItem.id)).removeClass("sub-menu-open");
         } else {
             this.trigger(EVENT_BEFORE_CONTEXT_MENU_CLOSE);
         }

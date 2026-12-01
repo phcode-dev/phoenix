@@ -19,7 +19,7 @@
  *
  */
 
-/*global describe, it, expect, beforeAll, afterAll, afterEach*/
+/*global describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, spyOn */
 
 define(function (require, exports, module) {
 
@@ -881,6 +881,161 @@ define(function (require, exports, module) {
 
                 hideCommand.setEnabled(true);
                 expect(element.getElementsByClassName("forced-hidden").length).toBe(0);
+            });
+
+            describe("Pointer on its way into a context submenu", function () {
+                let count = 0, contextMenu, first, second, nested, waiting;
+
+                function list(someMenu) {
+                    return testWindow.$("#" + someMenu.id + " > ul");
+                }
+
+                function parentItem(someMenu) {
+                    return testWindow.$("#" + someMenu.parentMenuItem.id);
+                }
+
+                function ordinaryItem(someMenu) {
+                    return list(someMenu).find(".menuAnchor:not(.sub-menu-item)").parent();
+                }
+
+                function pointAt(someMenu) {
+                    parentItem(someMenu).parent().trigger("mouseenter");
+                }
+
+                function isMarked(someMenu) {
+                    return parentItem(someMenu).hasClass("sub-menu-open");
+                }
+
+                /** Let the pointer rest where it is until the delay is over. */
+                function rest() {
+                    const action = waiting;
+                    waiting = null;
+                    action && action();
+                }
+
+                beforeEach(function () {
+                    count++;
+                    const id = "context-menu-pointer-" + count;
+                    const command = CommandManager.register("Brackets Test Pointer " + count,
+                        "Menu-test.pointer" + count, function () {}).getID();
+                    contextMenu = Menus.registerContextMenu(id);
+                    contextMenu.addMenuItem(command);
+                    first = contextMenu.addSubMenu("first", id + "-first");
+                    first.addMenuItem(command);
+                    nested = first.addSubMenu("nested", id + "-nested");
+                    nested.addMenuItem(command);
+                    second = contextMenu.addSubMenu("second", id + "-second");
+                    second.addMenuItem(command);
+                    waiting = null;
+                    spyOn(testWindow, "setTimeout").and.callFake(function (action) {
+                        waiting = action;
+                        return count;
+                    });
+                    spyOn(testWindow, "clearTimeout").and.callFake(function () {
+                        waiting = null;
+                    });
+                    contextMenu.open({pageX: 10, pageY: 10});
+                });
+
+                afterEach(function () {
+                    contextMenu.close();
+                    Menus.closeAll();
+                });
+
+                it("should open a submenu at once and mark its item while it is open", function () {
+                    pointAt(first);
+                    expect(first.isOpen()).toBe(true);
+                    expect(waiting).toBe(null);
+                    expect(isMarked(first)).toBe(true);
+                    expect(isMarked(second)).toBe(false);
+                    contextMenu.closeSubMenu();
+                    expect(first.isOpen()).toBe(false);
+                    expect(isMarked(first)).toBe(false);
+                });
+
+                it("should keep a submenu open while the pointer only crosses other items", function () {
+                    pointAt(first);
+                    ordinaryItem(contextMenu).trigger("mouseenter");
+                    expect(first.isOpen()).toBe(true);
+                    ordinaryItem(contextMenu).trigger("mouseleave");
+                    pointAt(second);
+                    expect(first.isOpen()).toBe(true);
+                    expect(second.isOpen()).toBe(false);
+                    parentItem(second).parent().trigger("mouseleave");
+                    list(first).trigger("mouseenter");
+                    rest();
+                    expect(first.isOpen()).toBe(true);
+                    expect(second.isOpen()).toBe(false);
+                    expect(isMarked(first)).toBe(true);
+                });
+
+                it("should close a submenu once the pointer stays on another item", function () {
+                    pointAt(first);
+                    ordinaryItem(contextMenu).trigger("mouseenter");
+                    rest();
+                    expect(first.isOpen()).toBe(false);
+                    expect(isMarked(first)).toBe(false);
+                    expect(contextMenu.isOpen()).toBe(true);
+                });
+
+                it("should keep a submenu open when the pointer comes back to its item", function () {
+                    pointAt(first);
+                    ordinaryItem(contextMenu).trigger("mouseenter");
+                    pointAt(first);
+                    rest();
+                    expect(first.isOpen()).toBe(true);
+                });
+
+                it("should open another submenu once the pointer stays on its item", function () {
+                    pointAt(first);
+                    pointAt(second);
+                    expect(second.isOpen()).toBe(false);
+                    rest();
+                    expect(first.isOpen()).toBe(false);
+                    expect(second.isOpen()).toBe(true);
+                });
+
+                it("should close for items of its own kind that ask for it", function () {
+                    pointAt(first);
+                    contextMenu.closeSubMenuSoon();
+                    expect(first.isOpen()).toBe(true);
+                    rest();
+                    expect(first.isOpen()).toBe(false);
+                });
+
+                it("should keep every submenu open while the pointer is in a nested one", function () {
+                    pointAt(first);
+                    pointAt(nested);
+                    expect(nested.isOpen()).toBe(true);
+                    expect([first, nested].map(isMarked)).toEqual([true, true]);
+                    ordinaryItem(contextMenu).trigger("mouseenter");
+                    list(nested).trigger("mouseenter");
+                    rest();
+                    expect([first, nested].map(someMenu => someMenu.isOpen())).toEqual([true, true]);
+                    ordinaryItem(contextMenu).trigger("mouseenter");
+                    rest();
+                    expect([first, nested].map(someMenu => someMenu.isOpen())).toEqual([false, false]);
+                    expect([first, nested].map(isMarked)).toEqual([false, false]);
+                });
+
+                it("should not open a submenu of a menu that was closed in the meantime", function () {
+                    pointAt(first);
+                    pointAt(second);
+                    Menus.closeAll();
+                    rest();
+                    expect(second.isOpen()).toBe(false);
+                });
+
+                it("should open a submenu again after a click elsewhere closed it", function () {
+                    pointAt(first);
+                    // A click elsewhere only takes the menus out of view
+                    Menus.closeAll();
+                    contextMenu.open({pageX: 10, pageY: 10});
+                    expect(isMarked(first)).toBe(false);
+                    pointAt(first);
+                    expect(first.isOpen()).toBe(true);
+                    expect(waiting).toBe(null);
+                });
             });
         });
 
