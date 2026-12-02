@@ -2286,11 +2286,16 @@ define({
     "SPELL_GRAMMAR_TRUNCATED": "Result limit reached; more issues may exist.",
     "SPELL_GRAMMAR_STYLE": "Writing style",
     "SPELL_GRAMMAR_STYLE_COUNT": "{0} style",
+    "SPELL_GRAMMAR_PRO_MESSAGE": "To see suggestions for your typos and fix them in one click, upgrade to Phoenix Pro.",
+    "SPELL_GRAMMAR_PRO_HINT": "Suggestions and one-click fixes come with Phoenix Pro.",
+    "SPELL_GRAMMAR_PRO_UNLOCK": "Unlock {0} suggestions",
+    "SPELL_GRAMMAR_PRO_UNLOCK_ONE": "Unlock 1 suggestion",
+    "SPELL_GRAMMAR_PRO_SIGN_IN": "Already have Phoenix Pro? Sign in",
     "DESCRIPTION_SPELL_GRAMMAR_MARKDOWN_SPACING": "Show a writing style hint for double spaces between sentences in Markdown. Intentional line breaks are left alone.",
     "DESCRIPTION_SPELL_GRAMMAR_LONG_SENTENCES": "Show readability hints for long prose sentences. Standard GNU permission notices and code comments are left alone.",
     "DESCRIPTION_SPELL_GRAMMAR_WORDS": "Words that Typos never flags as misspelled, in any project. Letter case is ignored.",
     "DESCRIPTION_SPELL_GRAMMAR_DISABLED_RULES": "Grammar rules that Typos does not check, by rule name, for example \"OxfordComma\".",
-    "DESCRIPTION_SPELL_GRAMMAR_CHECK": "true to enable Typos (Phoenix Pro) to check spelling and grammar in text, Markdown and code comments, false to turn the checker off completely.",
+    "DESCRIPTION_SPELL_GRAMMAR_CHECK": "true to let Typos check spelling and grammar in text, Markdown and code comments, false to turn the checker off completely. Its suggestions and fixes need Phoenix Pro.",
 
     // Emmet
     "DESCRIPTION_EMMET": "true to enable Emmet, else false.",
