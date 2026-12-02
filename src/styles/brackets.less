@@ -258,27 +258,27 @@ html, body {
 // selectors like .warning or .info. Even if error, warning, and info are used on the same div in any order,
 // the style for .error.error will take precedence due to its higher specificity.
 .editor-text-fragment-error.editor-text-fragment-error.editor-text-fragment-error.editor-text-fragment-error{
-    padding-bottom: 1px;
-    .editor-underline(@editor-underline-error) !important;
+    padding-bottom: @editor-wave-gap;
+    .editor-wavy-underline(@editor-underline-error) !important;
 }
 
 .editor-text-fragment-warn.editor-text-fragment-warn.editor-text-fragment-warn {
-    padding-bottom: 1px;
-    .editor-underline(@editor-underline-warn) !important;
+    padding-bottom: @editor-wave-gap;
+    .editor-wavy-underline(@editor-underline-warn) !important;
 
     .dark & {
-        .editor-underline(@dark-editor-underline-warn) !important;
+        .editor-wavy-underline(@dark-editor-underline-warn) !important;
     }
 }
 
 .editor-text-fragment-spell-error.editor-text-fragment-spell-error {
-    padding-bottom: 1px;
-    .editor-underline(@editor-underline-spelling) !important;
+    padding-bottom: @editor-wave-gap;
+    .editor-wavy-underline(@editor-underline-spelling) !important;
 }
 
 .editor-text-fragment-info {
-    padding-bottom: 1px;
-    .editor-underline(@editor-underline-info) !important;
+    padding-bottom: @editor-wave-gap;
+    .editor-wavy-underline(@editor-underline-info) !important;
 }
 
 // LSP DiagnosticTag text styles, added on top of the squiggle classes above:
@@ -288,11 +288,8 @@ html, body {
     opacity: 0.6;
 }
 
-.editor-text-fragment-deprecated.editor-text-fragment-deprecated.editor-text-fragment-deprecated.editor-text-fragment-deprecated.editor-text-fragment-deprecated {
-    border-bottom: @editor-underline-thickness solid var(--editor-underline-color, transparent);
-    text-decoration-line: line-through !important;
-    text-decoration-color: currentColor !important;
-    text-decoration-thickness: auto !important;
+.editor-text-fragment-deprecated {
+    text-decoration: line-through;
 }
 
 .hidden-element{
