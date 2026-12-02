@@ -1,5 +1,6 @@
 @typos-spelling: #5f9a1c;
 @typos-grammar: #2388da;
+@typos-pro: #fbb03b;
 
 #spell-grammar-panel {
     --typos-size: 14px;
@@ -1202,6 +1203,28 @@
             justify-content: flex-start;
             padding: 10px var(--typos-side);
         }
+
+        &[data-state="locked"] {
+            justify-content: center;
+            justify-content: safe center;
+            overflow-y: auto;
+
+            i {
+                color: @typos-pro;
+            }
+
+            .typos-state-detail {
+                max-width: 480px;
+            }
+        }
+    }
+
+    &.typos-low #spell-grammar-state[data-state="locked"] {
+        gap: 4px;
+
+        i {
+            display: none;
+        }
     }
 
     .typos-state-text {
@@ -1210,7 +1233,8 @@
 
     [data-state="ready"],
     [data-state="disabled"],
-    [data-state="unavailable"] {
+    [data-state="unavailable"],
+    [data-state="locked"] {
         .typos-state-text {
             color: var(--typos-strong);
             font-size: ~"calc(var(--typos-size) + 2px)";
@@ -1250,6 +1274,44 @@
 
         &:focus-visible {
             box-shadow: 0 0 0 2px var(--typos-ring);
+        }
+    }
+
+    .typos-state-link {
+        flex: none;
+        margin: 2px 0 0;
+        padding: 0 4px;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        box-shadow: none;
+        color: var(--typos-link);
+        font-size: var(--typos-small-size);
+        cursor: pointer;
+
+        &[hidden] {
+            display: none;
+        }
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            box-shadow: 0 0 0 2px var(--typos-ring);
+        }
+    }
+
+    &.typos-locked .typos-tab {
+        cursor: default;
+
+        &:hover {
+            background-color: var(--typos-tab-bg);
+            color: var(--typos-muted);
         }
     }
 
@@ -1683,6 +1745,17 @@
                     background-color: @dark-bc-btn-bg;
                 }
             }
+        }
+    }
+
+    .typos-unlock {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+
+        i {
+            color: @typos-pro;
+            font-size: 11px;
         }
     }
 
@@ -2249,6 +2322,11 @@
 
     li a.menuAnchor::before {
         content: none;
+    }
+
+    li a.typos-menu-unlock i {
+        color: @typos-pro;
+        font-size: 11px;
     }
 
     .typos-menu-label {
