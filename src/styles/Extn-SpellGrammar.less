@@ -1,3 +1,6 @@
+@typos-spelling: #5f9a1c;
+@typos-grammar: #2388da;
+
 #spell-grammar-panel {
     --typos-size: 14px;
     --typos-word-size: ~"calc(var(--typos-size) + 1px)";
@@ -34,8 +37,8 @@
     --typos-primary: #1474bf;
     --typos-primary-hover: #0f67ac;
     --typos-link: #0067b8;
-    --typos-spelling: #5f9a1c;
-    --typos-grammar: #2388da;
+    --typos-spelling: @typos-spelling;
+    --typos-grammar: @typos-grammar;
     --typos-style: rgba(35, 136, 218, 0.75);
     --typos-ok: #4d7c12;
     --typos-field: #fff;
@@ -547,16 +550,28 @@
         overflow: hidden;
         line-height: 24px;
         text-overflow: ellipsis;
-        .editor-underline(var(--typos-spelling));
+        .editor-wavy-underline(@typos-spelling);
+
+        .dark & {
+            .editor-wavy-underline(@editor-underline-spelling);
+        }
     }
 
     .typos-with-message .typos-error-text {
-        text-decoration-color: var(--typos-grammar);
+        .editor-wavy-underline(@typos-grammar);
+
+        .dark & {
+            .editor-wavy-underline(@editor-underline-info);
+        }
     }
 
     [data-type="style"] .typos-error-text {
-        text-decoration-style: dotted;
-        text-decoration-color: var(--typos-style);
+        background: none;
+        .editor-dotted-underline(var(--typos-style));
+
+        .dark & {
+            background: none;
+        }
     }
 
     .typos-beside {
@@ -1319,7 +1334,7 @@
 
 .editor-text-fragment-style-hint {
     padding-bottom: 1px;
-    .editor-underline(rgba(40, 147, 239, 0.6), dotted) !important;
+    .editor-dotted-underline(rgba(40, 147, 239, 0.6)) !important;
 
     .dark & {
         text-decoration-color: rgba(107, 190, 255, 0.55) !important;
