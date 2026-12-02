@@ -664,6 +664,59 @@ define(function (require, exports, module) {
                 expect(_hasClass(marks, "editor-text-fragment-info")).toBe(true);
             });
 
+            it("should underline each kind of problem with a thin wave in its own color", async function () {
+                // One problem on each of three words, so no underline covers another.
+                await _verifyMixOfErrors(1, 9, 14, 3);
+
+                const wavePath = "M0 2.8L3 0.4L6 2.8L9 0.4L12 2.8L15 0.4L18 2.8L21 0.4L24 2.8";
+                const body = testWindow.document.body;
+                const wasDark = body.classList.contains("dark");
+                try {
+                    for (const dark of [false, true]) {
+                        body.classList.toggle("dark", dark);
+                        const colors = {error: "#ff5388", warn: dark ? "#8c7d00" : "#ffc600", info: "#6bbeff"};
+                        for (const kind of Object.keys(colors)) {
+                            const style = testWindow.getComputedStyle($(".CodeMirror .editor-text-fragment-" + kind)[0]);
+                            const wave = decodeURIComponent(style.backgroundImage);
+                            expect(wave).withContext(kind).toContain("d='" + wavePath + "'");
+                            expect(wave).withContext(kind).toContain("stroke='" + colors[kind] + "'");
+                            expect(wave).withContext(kind).toContain("stroke-width='0.6'");
+                            expect(style.backgroundRepeat).withContext(kind).toBe("repeat-x");
+                            expect(style.backgroundPosition).withContext(kind).toBe("0% 100%");
+                            expect(style.textDecorationLine).withContext(kind).toBe("none");
+                            // the gap between the text and the wave follows the font size
+                            expect(parseFloat(style.paddingBottom)).withContext(kind)
+                                .toBeCloseTo(parseFloat(style.fontSize) / 4, 1);
+                        }
+                    }
+                } finally {
+                    body.classList.toggle("dark", wasDark);
+                }
+            });
+
+            it("should strike through deprecated code and keep the wave of its problem", async function () {
+                let codeInspector = createCodeInspector("javascript linter", {
+                    errors: [{
+                        pos: { line: 1, ch: 9 },
+                        message: "foo is deprecated",
+                        type: CodeInspection.Type.META,
+                        // LSP DiagnosticTag.Deprecated
+                        tags: [2]
+                    }]
+                });
+                CodeInspection.register("javascript", codeInspector);
+
+                await awaitsForDone(SpecRunnerUtils.openProjectFiles(["errors.js"]), "open test file");
+
+                const $deprecated = $(".CodeMirror .editor-text-fragment-deprecated");
+                expect($deprecated.length).toBe(1);
+                expect($deprecated.hasClass("editor-text-fragment-info")).toBeTrue();
+                const style = testWindow.getComputedStyle($deprecated[0]);
+                expect(style.textDecorationLine).toBe("line-through");
+                expect(decodeURIComponent(style.backgroundImage)).toContain("stroke='#6bbeff'");
+                expect(style.borderBottomStyle).toBe("none");
+            });
+
             it("should ignore async results from previous file", async function () {
                 CodeInspection.toggleEnabled(false);
 
