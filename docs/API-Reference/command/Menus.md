@@ -61,6 +61,7 @@ Returns the parent Menu for this MenuItem
     * [.addMenuDivider(position, relativeID)](#Menu+addMenuDivider) ⇒ [<code>MenuItem</code>](#MenuItem)
     * [.addSubMenu(name, id, position, relativeID)](#Menu+addSubMenu) ⇒ [<code>Menu</code>](#Menu)
     * [.removeSubMenu(subMenuID)](#Menu+removeSubMenu)
+    * [.closeSubMenuSoon()](#Menu+closeSubMenuSoon)
     * [.closeSubMenu()](#Menu+closeSubMenu)
 
 <a name="new_Menu_new"></a>
@@ -183,6 +184,13 @@ TODO: Make this function work for Menus
 | --- | --- | --- |
 | subMenuID | <code>string</code> | the menu id of the submenu to remove. |
 
+<a name="Menu+closeSubMenuSoon"></a>
+
+### menu.closeSubMenuSoon()
+Closes the open submenu in a moment, unless the pointer gets into it by then. Items that were not added
+with addMenuItem() should call this when the pointer enters them.
+
+**Kind**: instance method of [<code>Menu</code>](#Menu)  
 <a name="Menu+closeSubMenu"></a>
 
 ### menu.closeSubMenu()
@@ -207,6 +215,7 @@ Closes the submenu if the menu has a submenu open.
         * [.addMenuDivider(position, relativeID)](#Menu+addMenuDivider) ⇒ [<code>MenuItem</code>](#MenuItem)
         * [.addSubMenu(name, id, position, relativeID)](#Menu+addSubMenu) ⇒ [<code>Menu</code>](#Menu)
         * [.removeSubMenu(subMenuID)](#Menu+removeSubMenu)
+        * [.closeSubMenuSoon()](#Menu+closeSubMenuSoon)
         * [.closeSubMenu()](#Menu+closeSubMenu)
     * _static_
         * [.assignContextMenuToSelector()](#ContextMenu.assignContextMenuToSelector)
@@ -361,6 +370,13 @@ TODO: Make this function work for Menus
 | --- | --- | --- |
 | subMenuID | <code>string</code> | the menu id of the submenu to remove. |
 
+<a name="Menu+closeSubMenuSoon"></a>
+
+### contextMenu.closeSubMenuSoon()
+Closes the open submenu in a moment, unless the pointer gets into it by then. Items that were not added
+with addMenuItem() should call this when the pointer enters them.
+
+**Kind**: instance method of [<code>ContextMenu</code>](#ContextMenu)  
 <a name="Menu+closeSubMenu"></a>
 
 ### contextMenu.closeSubMenu()
