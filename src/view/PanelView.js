@@ -568,15 +568,8 @@ define(function (require, exports, module) {
 
         _overflowDropdown.dropdownExtraClasses = "dropdown-overflow-menu bottom-panel-overflow-menu";
 
-        // Position at the overflow button
-        const btnRect = _$overflowBtn[0].getBoundingClientRect();
-        $("body").append(_overflowDropdown.$button);
-        _overflowDropdown.$button.css({
-            position: "absolute",
-            left: btnRect.left + "px",
-            top: (btnRect.top - 2) + "px",
-            zIndex: 1000
-        });
+        // Anchor to the chevron, else the dropdown's own empty button shows up on the page
+        _overflowDropdown.$button = _$overflowBtn;
 
         _overflowDropdown.showDropdown();
 
@@ -595,7 +588,6 @@ define(function (require, exports, module) {
         // Clean up reference when dropdown closes
         _overflowDropdown.on(DropdownButton.EVENT_DROPDOWN_CLOSED, function () {
             if (_overflowDropdown) {
-                _overflowDropdown.$button.remove();
                 _overflowDropdown = null;
             }
         });
