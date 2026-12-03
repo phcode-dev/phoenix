@@ -28,6 +28,9 @@
 
     let isUsingCustomConfig = false, currentConfigID;
 
+    const DOCTYPE_WITH_SPACE = new RegExp("^(<!doctype)\\s$", "i");
+    const TRAILING_LINE_BREAKS = new RegExp("[\\r\\n]+$");
+
     function setupValidator(config, configID) {
         try{
             if(!config && isUsingCustomConfig) {
@@ -55,8 +58,8 @@
     function _getEndOffset(text, message) {
         const start = message.offset;
         const errorText = text.slice(start, start + (message.size || 0))
-            .replace(/^(<!doctype)\s$/i, "$1")
-            .replace(/[\r\n]+$/, "");
+            .replace(DOCTYPE_WITH_SPACE, "$1")
+            .replace(TRAILING_LINE_BREAKS, "");
         return start + errorText.length;
     }
 
