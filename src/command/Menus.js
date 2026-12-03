@@ -1046,8 +1046,9 @@ define(function (require, exports, module) {
      * @private
      */
     Menu.prototype._keepSubMenus = function () {
-        for (let menu = this; menu; menu = menu._parentMenu) {
-            clearTimeout(menu._subMenuTimer);
+        clearTimeout(this._subMenuTimer);
+        if (this._parentMenu) {
+            this._parentMenu._keepSubMenus();
         }
     };
 
@@ -1059,7 +1060,7 @@ define(function (require, exports, module) {
      */
     Menu.prototype._replaceSubMenu = function (action) {
         clearTimeout(this._subMenuTimer);
-        if (!this.openSubMenu || !this.openSubMenu.isOpen()) {
+        if (!this.openSubMenu?.isOpen()) {
             action();
             return;
         }

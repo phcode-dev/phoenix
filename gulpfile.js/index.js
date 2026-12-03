@@ -481,10 +481,10 @@ const MAX_CACHE_SIZE_KB_DEV = 100000;
 const EXCLUDE_PATTERNS_FROM_CACHE = [
     /src\/nls\/.*expertTranslations\.json$/,
     /src\/nls\/.*lastTranslated\.json$/,
-    /extensions\/registry\/registry\.json$/,
+    new RegExp("extensions/registry/registry\\.json$"),
     // Loaded only for Pro users when the feature needing them is first used. Precaching them would make
     // every user download them.
-    /extensionsIntegrated\/phoenix-pro\/thirdparty\//
+    new RegExp("extensionsIntegrated/phoenix-pro/thirdparty/")
 ];
 
 function _isCacheableFile(path) {

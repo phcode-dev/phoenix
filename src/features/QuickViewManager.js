@@ -312,7 +312,7 @@ define(function (require, exports, module) {
 
         if (popoverState.visible) {
             exports.off(_EVENT_POPUP_CONTENT_MUTATED);
-            popoverState.results.forEach(result => result.onHidden && result.onHidden());
+            popoverState.results.forEach(result => result.onHidden?.());
             popoverState.marker.clear();
             $previewContent.empty();
             $previewContainer.hide();
@@ -505,7 +505,7 @@ define(function (require, exports, module) {
             if (!popoverState) {
                 return;
             }
-            popoverState.results.forEach(result => result.onShown && result.onShown());
+            popoverState.results.forEach(result => result.onShown?.());
 
             exports.off(_EVENT_POPUP_CONTENT_MUTATED);
             exports.on(_EVENT_POPUP_CONTENT_MUTATED, ()=>{
