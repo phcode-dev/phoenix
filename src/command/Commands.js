@@ -206,6 +206,18 @@ define(function (require, exports, module) {
     /** Toggles auto close brackets */
     exports.TOGGLE_CLOSE_BRACKETS       = "edit.autoCloseBrackets";     // EditorOptionHandlers.js      _getToggler()
 
+    /** Shows corrections for the writing hint at the cursor. */
+    exports.EDIT_TYPOS_QUICK_FIX        = "edit.typosQuickFix";
+
+    /** Opens the corrections for the next writing hint in the current file. */
+    exports.NAVIGATE_NEXT_TYPO          = "navigate.nextTypo";
+
+    /** Opens the corrections for the previous writing hint in the current file. */
+    exports.NAVIGATE_PREV_TYPO          = "navigate.prevTypo";
+
+    /** Opens the Typos panel on its dictionary and settings. */
+    exports.VIEW_TYPOS_SETTINGS         = "view.spellGrammarSettings";
+
     /** Shows code hints */
     exports.SHOW_CODE_HINTS             = "edit.showCodeHints";         // CodeHintManager.js           _startNewSession()
 

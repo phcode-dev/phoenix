@@ -78,6 +78,47 @@ define(function (require, exports, module) {
     /** @type {jQueryObject} The panel DOM element */
     let _$panel;
 
+    function _buildButton(btn) {
+        const $button = $('<button type="button" class="default-panel-btn"></button>')
+            .attr("data-command", btn.commandID)
+            .attr("data-btn-id", btn.id)
+            .attr("title", btn.label);
+        const $icon = $('<span class="panel-titlebar-icon" aria-hidden="true"></span>');
+        const maskUrl = "url('" + btn.iconSvg + "')";
+        $icon[0].style.maskImage = maskUrl;
+        $icon[0].style.webkitMaskImage = maskUrl;
+        return $button.append($icon, $('<span class="default-panel-btn-label"></span>').text(btn.label));
+    }
+
+    /**
+     * Register a Quick Access launcher without making core depend on the extension that owns it.
+     * @param {{id: string, commandID: string, label: string, iconSvg: string}} btn
+     * @param {string=} beforeId
+     * @return {function()} Removes the launcher.
+     */
+    function registerPanelButton(btn, beforeId) {
+        const $button = _buildButton(btn);
+        let registered = true;
+        AppInit.appReady(function () {
+            if (!registered) {
+                return;
+            }
+            const $row = _$panel.find(".default-panel-buttons");
+            const $before = $row.children().filter(function (index, button) {
+                return button.dataset.btnId === beforeId;
+            }).first();
+            if ($before.length) {
+                $button.insertBefore($before);
+            } else {
+                $row.append($button);
+            }
+        });
+        return function () {
+            registered = false;
+            $button.remove();
+        };
+    }
+
     /**
      * Build the panel DOM.
      * @return {jQueryObject}
@@ -96,17 +137,7 @@ define(function (require, exports, module) {
             if (btn.nativeOnly && !Phoenix.isNativeApp) {
                 return;
             }
-            let $button = $('<button class="default-panel-btn"></button>')
-                .attr("data-command", btn.commandID)
-                .attr("data-btn-id", btn.id)
-                .attr("title", btn.label);
-            let $icon = $('<span class="panel-titlebar-icon"></span>');
-            const maskUrl = "url('" + btn.iconSvg + "')";
-            $icon[0].style.maskImage = maskUrl;
-            $icon[0].style.webkitMaskImage = maskUrl;
-            let $label = $('<span class="default-panel-btn-label"></span>').text(btn.label);
-            $button.append($icon).append($label);
-            $buttonsRow.append($button);
+            $buttonsRow.append(_buildButton(btn));
         });
 
         $content.append($buttonsRow);
@@ -171,8 +202,8 @@ define(function (require, exports, module) {
 
         // Button click handler: execute the command to open the target panel.
         // The auto-hide listener (EVENT_PANEL_SHOWN) will close the default panel.
-        _$panel.on("click", ".default-panel-btn", function () {
-            let commandID = $(this).attr("data-command");
+        _$panel.on("click", ".default-panel-btn", function (event) {
+            const commandID = event.currentTarget.dataset.command;
             if (commandID) {
                 CommandManager.execute(commandID);
             }
@@ -228,4 +259,6 @@ define(function (require, exports, module) {
     }
 
     AppInit.appReady(_init);
+
+    exports.registerPanelButton = registerPanelButton;
 });
