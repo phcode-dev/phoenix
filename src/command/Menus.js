@@ -1060,7 +1060,8 @@ define(function (require, exports, module) {
      */
     Menu.prototype._replaceSubMenu = function (action) {
         clearTimeout(this._subMenuTimer);
-        if (!this.openSubMenu?.isOpen()) {
+        const subMenuOpen = this.openSubMenu ? this.openSubMenu.isOpen() : false;
+        if (!subMenuOpen) {
             action();
             return;
         }
