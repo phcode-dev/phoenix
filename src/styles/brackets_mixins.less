@@ -144,9 +144,11 @@
 
 .editor-wavy-underline(@color) {
     @stroke: escape("@{color}");
-    @path: "M0 2.8L3 0.4L6 2.8L9 0.4L12 2.8L15 0.4L18 2.8L21 0.4L24 2.8";
+    @zigzag: "l3-2.4 3 2.4";
+    @zigzags: "@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}";
+    @path: "M0 2.8@{zigzags}@{zigzags}@{zigzags}@{zigzags}@{zigzags}";
     @line: "<path d='@{path}' fill='none' stroke='@{stroke}' stroke-width='@{editor-wave-thickness}'/>";
-    @wave: "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='3' viewBox='0 0 24 3'>@{line}</svg>";
+    @wave: "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='3' viewBox='0 0 240 3'>@{line}</svg>";
     background: url("data:image/svg+xml,@{wave}") repeat-x left bottom;
 }
 
