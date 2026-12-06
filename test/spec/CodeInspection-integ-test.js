@@ -668,7 +668,7 @@ define(function (require, exports, module) {
                 // One problem on each of three words, so no underline covers another.
                 await _verifyMixOfErrors(1, 9, 14, 3);
 
-                const wavePath = "M0 2.8L3 0.4L6 2.8L9 0.4L12 2.8L15 0.4L18 2.8L21 0.4L24 2.8";
+                const wavePath = "M0 2.8" + "l3-2.4 3 2.4".repeat(40);
                 const body = testWindow.document.body;
                 const wasDark = body.classList.contains("dark");
                 try {
