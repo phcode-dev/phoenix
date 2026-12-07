@@ -40,7 +40,6 @@
     --typos-link: #0067b8;
     --typos-spelling: @typos-spelling;
     --typos-grammar: @typos-grammar;
-    --typos-style: rgba(35, 136, 218, 0.75);
     --typos-ok: #4d7c12;
     --typos-field: #fff;
     position: relative;
@@ -73,7 +72,6 @@
         --typos-link: @dark-bc-text-link;
         --typos-spelling: @editor-underline-spelling;
         --typos-grammar: @editor-underline-info;
-        --typos-style: rgba(107, 190, 255, 0.7);
         --typos-ok: #94ce46;
         --typos-field: #1f1f1f;
     }
@@ -395,13 +393,6 @@
         font-weight: 600;
     }
 
-    .typos-divider-minor .typos-mark {
-        height: 0;
-        border-top: 3px dotted var(--typos-style);
-        border-radius: 0;
-        background: none;
-    }
-
     .typos-divider-total {
         color: var(--typos-muted);
         font-size: var(--typos-small-size);
@@ -563,15 +554,6 @@
 
         .dark & {
             .editor-wavy-underline(@editor-underline-info);
-        }
-    }
-
-    [data-type="style"] .typos-error-text {
-        background: none;
-        .editor-dotted-underline(var(--typos-style));
-
-        .dark & {
-            background: none;
         }
     }
 
@@ -1001,13 +983,6 @@
         color: var(--typos-spelling);
     }
 
-    .typos-language-options {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px 22px;
-    }
-
     &.typos-low .typos-settings-view {
         padding-block: 6px;
     }
@@ -1248,6 +1223,43 @@
         }
     }
 
+    .typos-check-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-left: 28px;
+    }
+
+    .typos-check-group-head {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    .typos-check-group-title {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--typos-strong);
+        font-weight: 600;
+        text-overflow: ellipsis;
+    }
+
+    .typos-check-group-boxes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+    }
+
+    .typos-check-group-off {
+        opacity: 0.5;
+
+        .typos-check {
+            cursor: default;
+        }
+    }
+
     .typos-dismissed {
         display: flex;
         flex-wrap: wrap;
@@ -1474,15 +1486,6 @@
     }
 }
 
-.editor-text-fragment-style-hint {
-    padding-bottom: 1px;
-    .editor-dotted-underline(rgba(40, 147, 239, 0.6)) !important;
-
-    .dark & {
-        text-decoration-color: rgba(107, 190, 255, 0.55) !important;
-    }
-}
-
 .CodeMirror .quick-view-highlight {
     &.spell-grammar-spelling {
         background-color: rgba(130, 184, 57, 0.22) !important;
@@ -1490,10 +1493,6 @@
 
     &.spell-grammar-grammar {
         background-color: rgba(107, 190, 255, 0.2) !important;
-    }
-
-    &.spell-grammar-style {
-        background-color: transparent !important;
     }
 }
 
