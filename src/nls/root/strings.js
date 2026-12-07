@@ -2312,11 +2312,6 @@ define({
     "SPELL_GRAMMAR_LANGUAGE_DOWNLOADING": "Downloading the {0} dictionary…",
     "SPELL_GRAMMAR_LANGUAGE_FAILED": "The {0} dictionary could not be downloaded. Click to try again.",
     "SPELL_GRAMMAR_OFFER_LANGUAGES": "Offer languages found in files",
-    "SPELL_GRAMMAR_LANGUAGE_TOOL": "Grammar in other languages with LanguageTool",
-    "SPELL_GRAMMAR_LANGUAGE_TOOL_HINT": "Harper checks English grammar on this device. For other languages, Typos can ask a LanguageTool server, which receives the text of those paragraphs. The free server at languagetool.org takes a limited number of requests.",
-    "SPELL_GRAMMAR_LANGUAGE_TOOL_SERVER": "LanguageTool server",
-    "SPELL_GRAMMAR_LANGUAGE_TOOL_LIMITED": "LanguageTool is taking no more requests for a moment. Typos asks again in a minute.",
-    "SPELL_GRAMMAR_LANGUAGE_TOOL_FAILED": "LanguageTool could not be reached ({0}). Typos tries again shortly.",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_TITLE": "Typos",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_FOUND": "This file has text in {0}. Check {0} spelling too?",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_UI": "Phoenix Code is in {0}. Check {0} spelling too?",
@@ -2329,8 +2324,6 @@ define({
     "DESCRIPTION_SPELL_GRAMMAR_CHECK": "true to let Typos check spelling and grammar in text, Markdown and code comments, false to turn the checker off completely. Its suggestions and fixes need Phoenix Pro.",
     "DESCRIPTION_SPELL_GRAMMAR_LANGUAGES": "Languages Typos checks text in, as language tags like \"en-US\", \"en-GB\", \"de-DE\" or \"fr-FR\". Each paragraph is checked in the one it is written in. Set it in a project's .phcode.json to give the project its own languages.",
     "DESCRIPTION_SPELL_GRAMMAR_OFFER_LANGUAGES": "Offer to check a language when a file has text in it, or when Phoenix Code is shown in it.",
-    "DESCRIPTION_SPELL_GRAMMAR_LANGUAGE_TOOL": "true to check the grammar of paragraphs that are not in English with a LanguageTool server. The text of those paragraphs is sent to that server.",
-    "DESCRIPTION_SPELL_GRAMMAR_LANGUAGE_TOOL_SERVER": "The LanguageTool server for grammar in other languages, for example your own at \"http://localhost:8081\". It must allow requests from Phoenix Code.",
 
     // Emmet
     "DESCRIPTION_EMMET": "true to enable Emmet, else false.",
