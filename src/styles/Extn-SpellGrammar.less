@@ -220,17 +220,34 @@
         display: none;
         flex: none;
         padding: 4px 14px;
-        overflow: hidden;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0 10px;
+        max-height: 35%;
+        overflow-y: auto;
         border-bottom: 1px solid var(--typos-border);
         color: var(--typos-muted);
         font-size: var(--typos-small-size);
         line-height: 18px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
+
+        .typos-note-text,
+        .typos-state-link {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .typos-state-link {
+            box-sizing: border-box;
+            margin: 0;
+            text-align: start;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
     }
 
     &.typos-noted:not(.typos-show-settings) .typos-note-line {
-        display: block;
+        display: flex;
     }
 
     .typos-views {
@@ -1285,6 +1302,21 @@
         &[data-state="loading"] {
             justify-content: flex-start;
             padding: 10px var(--typos-side);
+        }
+
+        &[data-language-notice="true"] {
+            justify-content: safe center;
+            overflow-y: auto;
+            overflow-wrap: anywhere;
+
+            .typos-state-button {
+                min-height: ~"calc(var(--typos-icon) + 2px)";
+                max-width: 100%;
+                height: auto;
+                padding-block: 3px;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
         }
 
         &[data-state="locked"] {
@@ -2473,7 +2505,8 @@
     }
 }
 
-.typos-language-offer {
+.typos-language-offer,
+.typos-language-error {
     p {
         margin: 0 0 10px;
     }
@@ -2481,10 +2514,52 @@
 
 .typos-language-offer-buttons {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+}
 
-    .btn {
-        margin: 0;
+.typos-language-offer-add,
+.typos-language-offer-never {
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+    }
+}
+
+.typos-language-offer-add {
+    margin-left: auto;
+    padding: 4px 12px;
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #12456f;
+    font-weight: 600;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.86);
+    }
+}
+
+.typos-language-offer-never {
+    padding: 4px 0;
+    border-radius: 2px;
+    background: none;
+    color: rgba(0, 0, 0, 0.66);
+
+    &:hover {
+        color: #000000;
+        text-decoration: underline;
     }
 }
