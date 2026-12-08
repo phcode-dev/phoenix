@@ -2272,102 +2272,68 @@
     z-index: 5020;
     box-sizing: border-box;
     width: max-content;
-    max-width: 264px;
-    padding: 2px 7px;
-    border: 1px solid @bc-panel-separator;
-    border-radius: 4px;
-    background-color: #fff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    color: @bc-text;
-    font-size: 11.5px;
-    line-height: 16px;
-    overflow-wrap: anywhere;
     pointer-events: none;
-
-    .dark & {
-        border-color: #4b4b4b;
-        background-color: #323232;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-        color: #eee;
-    }
-}
-
-.typos-tip-large {
-    max-width: 340px;
-    padding: 4px 9px;
-    border-radius: 5px;
-    font-size: 13px;
-    line-height: 18px;
 }
 
 .typos-line-tip {
-    --typos-tip-line: @editor-underline-info;
-    --typos-tip-mark: rgba(35, 136, 218, 0.16);
-    max-width: min(720px, 90vw);
-    padding: 9px 13px 10px;
-    border-color: rgba(0, 0, 0, 0.16);
-    border-radius: 7px;
-    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.14), 0 10px 26px rgba(0, 0, 0, 0.18);
+    max-width: min(640px, 90vw);
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    border-radius: @bc-border-radius-large;
+    background-color: #fff;
+    box-shadow: 0 3px 9px @bc-shadow, 0 10px 24px rgba(0, 0, 0, 0.16);
+    color: #535353;
     font-size: 13px;
     line-height: 18px;
 
     .dark & {
-        --typos-tip-mark: rgba(107, 190, 255, 0.2);
-        border-color: rgba(255, 255, 255, 0.14);
-        background-color: #1b1b1b;
-        box-shadow: 0 3px 9px rgba(0, 0, 0, 0.3), 0 10px 26px rgba(0, 0, 0, 0.45);
-    }
-
-    &.typos-tip-spelling {
-        --typos-tip-line: @editor-underline-spelling;
-        --typos-tip-mark: rgba(95, 154, 28, 0.17);
-
-        .dark & {
-            --typos-tip-mark: rgba(130, 184, 57, 0.24);
-        }
+        border-color: rgba(255, 255, 255, 0.12);
+        background-color: #1d1f21;
+        box-shadow: 0 3px 9px @dark-bc-shadow, 0 10px 24px rgba(0, 0, 0, 0.45);
+        color: #ddd;
     }
 
     .typos-tip-lines {
         display: grid;
         grid-template-columns: max-content minmax(0, 1fr);
-        gap: 3px 0;
-        font-family: @sourceFontFamily;
-        line-height: 22px;
+        font-family: @sourceFontFamily-Medium;
+        font-size: 12px;
+        line-height: 21px;
+
+        > :nth-child(-n + 2) {
+            padding-top: 5px;
+        }
+
+        > :nth-last-child(-n + 2) {
+            padding-bottom: 5px;
+        }
     }
 
-    .typos-tip-number {
-        padding-right: 11px;
-        color: #6a6f6f;
+    .typos-tip-number,
+    .typos-tip-gutter {
+        padding-right: 9px;
+        padding-left: 12px;
+        background-color: #f8f8f8;
+        color: #949494;
         font-variant-numeric: tabular-nums;
         text-align: right;
-        user-select: none;
 
         .dark & {
-            color: #9a9a9a;
+            background-color: #242628;
+            color: #767676;
         }
+    }
 
-        &.typos-current {
-            color: #000;
-            font-weight: 600;
-
-            .dark & {
-                color: #fff;
-            }
-        }
+    .typos-tip-text,
+    .typos-tip-more {
+        min-width: 0;
+        padding-right: 14px;
+        padding-left: 10px;
     }
 
     .typos-tip-text {
-        min-width: 0;
-        padding-left: 12px;
-        border-left: 1px solid rgba(0, 0, 0, 0.14);
-        color: #444;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
-
-        .dark & {
-            border-left-color: rgba(255, 255, 255, 0.16);
-            color: #c4c4c4;
-        }
     }
 
     .typos-tip-many .typos-tip-text {
@@ -2376,31 +2342,53 @@
         white-space: pre;
     }
 
-    mark {
-        margin: 0 -2px;
-        padding: 2px;
-        border-radius: 3px;
-        background-color: var(--typos-tip-mark);
-        color: #000;
-        font-weight: 600;
-        text-decoration: underline;
-        text-decoration-color: var(--typos-tip-line);
-        text-decoration-thickness: 2px;
-        text-decoration-skip-ink: none;
-        text-underline-offset: 4px;
+    .typos-current {
+        background-color: rgba(0, 0, 0, 0.045);
 
         .dark & {
-            color: #fff;
+            background-color: rgba(255, 255, 255, 0.05);
         }
     }
 
-    .typos-tip-note {
-        margin-top: 7px;
-        color: #555a5a;
+    .typos-tip-number.typos-current {
+        color: #333;
 
         .dark & {
-            color: #b4b4b4;
+            color: #ddd;
         }
+    }
+
+    .typos-tip-more {
+        color: #8c8c8c;
+        font-family: @sansFontFamily;
+        font-size: 12px;
+    }
+
+    mark {
+        padding: 0 0 @editor-wave-gap;
+        color: inherit;
+        .editor-wavy-underline(@editor-underline-info);
+    }
+
+    &.typos-tip-spelling mark {
+        .editor-wavy-underline(@editor-underline-spelling);
+    }
+
+    .typos-tip-notes {
+        padding: 7px 12px 8px;
+        border-top: 1px solid rgba(0, 0, 0, 0.08);
+        background-color: #f8f8f8;
+        color: @bc-text;
+
+        .dark & {
+            border-top-color: rgba(255, 255, 255, 0.07);
+            background-color: #242628;
+            color: #ccc;
+        }
+    }
+
+    .typos-tip-note + .typos-tip-note {
+        margin-top: 4px;
     }
 }
 
