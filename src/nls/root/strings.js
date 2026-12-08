@@ -2201,7 +2201,7 @@ define({
     "SPELL_GRAMMAR_ONE_ISSUE": "1 issue",
     "SPELL_GRAMMAR_ON_LINE": "Line {0}",
     "SPELL_GRAMMAR_MORE": "More actions",
-    "SPELL_GRAMMAR_IGNORE_WORD": "Ignore “{0}”",
+    "SPELL_GRAMMAR_IGNORE_WORD": "Ignore “{0}” in project",
     "SPELL_GRAMMAR_IGNORE_WORD_HINT": "Ignores this word in this project only.",
     "SPELL_GRAMMAR_ADD_WORD": "Add to dictionary",
     "SPELL_GRAMMAR_ADD_WORD_HINT": "Adds this word to your dictionary, so no project flags it again.",
