@@ -812,8 +812,7 @@
     }
 
     &.typos-brief {
-        .typos-row-fix-all-label,
-        .typos-row-actions .typos-dismiss {
+        .typos-row-fix-all-label {
             display: none;
         }
 
@@ -1048,8 +1047,7 @@
         overflow-y: auto;
     }
 
-    .typos-settings-empty,
-    .typos-dismissed {
+    .typos-settings-empty {
         color: var(--typos-muted);
 
         &[hidden] {
@@ -1258,13 +1256,6 @@
         .typos-check {
             cursor: default;
         }
-    }
-
-    .typos-dismissed {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 2px 8px;
     }
 
     #spell-grammar-state {
@@ -1643,14 +1634,13 @@
 }
 
 .typos-card {
-    --typos-line: rgba(0, 0, 0, 0.13);
     --typos-hover: rgba(0, 0, 0, 0.08);
     display: flex;
     flex-direction: column;
     gap: 9px;
     align-self: stretch;
     box-sizing: border-box;
-    min-width: 264px;
+    min-width: 236px;
     max-width: 330px;
     padding: 2px;
     color: @bc-text;
@@ -1662,7 +1652,6 @@
     user-select: none;
 
     .dark & {
-        --typos-line: rgba(255, 255, 255, 0.1);
         --typos-hover: rgba(255, 255, 255, 0.1);
         color: @dark-bc-text;
     }
@@ -1676,6 +1665,10 @@
         align-items: center;
         gap: 12px;
         margin-top: -2px;
+
+        .typos-fix-all {
+            margin: -3px -8px -3px 0;
+        }
 
         .typos-more {
             margin: -3px -5px -3px 0;
@@ -1926,15 +1919,6 @@
         }
     }
 
-    .typos-card-foot {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin: 1px -6px -4px;
-        padding-top: 6px;
-        border-top: 1px solid var(--typos-line);
-    }
-
     .typos-flat {
         display: inline-flex;
         flex: none;
@@ -1986,15 +1970,6 @@
             .dark & {
                 box-shadow: inset 0 0 0 1px @dark-bc-btn-border-focused, 0 0 0 1px @dark-bc-btn-border-focused-glow;
             }
-        }
-    }
-
-    .typos-dismiss {
-        margin-left: auto;
-        color: @bc-text-thin-quiet;
-
-        .dark & {
-            color: @dark-bc-text-quiet;
         }
     }
 }
