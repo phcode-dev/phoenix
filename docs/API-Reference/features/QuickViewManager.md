@@ -122,6 +122,11 @@ The promise returned should resolve to an object with the following contents:
 1. `content`: Either `HTML` as text, a `DOM Node` or a `Jquery Element`.
 1. `editsDoc`: Optional, set to true to keep the quick view open across document edits.
 1. `onShown`, `onHidden`: Optional callbacks for work that should only run while the preview is mounted.
+1. `placement`: Optional, where the quick view goes next to the text, as `{side, align}`. `side` is `"above"`
+   (the default) or `"below"`; a quick view that does not fit there still goes to the other side. `align` is
+   `"center"` (the default), or `"start"` or `"end"` to line up its left edge with the start or the end of the
+   text. It can be changed while the quick view is shown, and is read again whenever the content changes.
+   Where several providers show in one quick view, the first `placement` among them is used for all of it.
 
 #### Modifying the QuickView content after resolving `getQuickView` promise
 Some advanced/interactive extensions may need to do dom operations on the quick view content.
