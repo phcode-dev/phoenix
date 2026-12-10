@@ -3,6 +3,34 @@
 @typos-pro: #fbb03b;
 @typos-system-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
+.typos-thin-scrollbar(@thumb, @thumb-hover) {
+    &::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+        background-color: transparent;
+    }
+
+    &::-webkit-scrollbar-track:vertical {
+        margin: 4px 0;
+    }
+
+    &::-webkit-scrollbar-thumb:vertical {
+        border: 1px solid transparent;
+        border-radius: 3px;
+        background-color: @thumb;
+        background-clip: padding-box;
+    }
+
+    &::-webkit-scrollbar-thumb:vertical:hover {
+        background-color: @thumb-hover;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        scrollbar-color: @thumb transparent;
+        scrollbar-width: thin;
+    }
+}
+
 #spell-grammar-panel {
     --typos-label: rgba(0, 0, 0, 0.85);
     --typos-strong: #000;
@@ -15,6 +43,7 @@
     --typos-detail: #fafafa;
     --typos-hover: rgba(0, 0, 0, 0.05);
     --typos-press: rgba(0, 0, 0, 0.08);
+    --typos-action: rgba(0, 0, 0, 0.04);
     --typos-selected: #0a64d8;
     --typos-selected-idle: #d6dada;
     --typos-chip: rgba(0, 0, 0, 0.06);
@@ -52,6 +81,7 @@
         --typos-detail: #222;
         --typos-hover: rgba(255, 255, 255, 0.05);
         --typos-press: rgba(255, 255, 255, 0.09);
+        --typos-action: rgba(255, 255, 255, 0.06);
         --typos-selected: #0058d0;
         --typos-selected-idle: #464646;
         --typos-chip: rgba(255, 255, 255, 0.08);
@@ -534,6 +564,8 @@
     }
 
     .typos-places {
+        --typos-place-number: ~"max(20px, calc(var(--typos-line-digits, 1) * 1ch))";
+        --typos-place-gap: 12px;
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -543,7 +575,7 @@
     .typos-place {
         display: flex;
         align-items: baseline;
-        gap: 12px;
+        gap: var(--typos-place-gap);
         min-width: 0;
         margin: 0 -8px;
         padding: 1px 8px;
@@ -578,7 +610,7 @@
 
     .typos-place-number {
         flex: none;
-        min-width: 20px;
+        width: var(--typos-place-number);
         color: var(--typos-faint);
         font-variant-numeric: tabular-nums;
         text-align: right;
@@ -600,18 +632,54 @@
         .editor-wavy-underline(@editor-underline-info);
     }
 
-    .typos-line-more {
+    .typos-places .typos-line-more {
         align-self: flex-start;
-        margin-top: 2px;
+        margin: 4px 0 0 calc(var(--typos-place-number) + var(--typos-place-gap) - 6px);
+        padding: 1px 6px;
+        border-radius: 4px;
+
+        &:hover,
+        &[aria-expanded="true"] {
+            background-color: var(--typos-press);
+        }
+
+        i {
+            margin-left: 5px;
+            font-size: 8px;
+        }
     }
 
     .typos-detail-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 6px 16px;
+        gap: 8px 12px;
         margin-top: auto;
         padding-top: 14px;
+
+        .typos-link {
+            box-sizing: border-box;
+            height: 22px;
+            padding: 0 10px;
+            border-radius: 5px;
+            background-color: var(--typos-action);
+            color: var(--typos-label);
+            line-height: 22px;
+
+            &:hover {
+                background-color: var(--typos-button-hover);
+            }
+
+            &:focus-visible {
+                border-radius: 5px;
+            }
+
+            i {
+                margin-right: 6px;
+                color: var(--typos-quiet);
+                font-size: 11px;
+            }
+        }
     }
 
     .typos-row-fix-all {
@@ -1024,31 +1092,7 @@
 
     .typos-settings-nav,
     .typos-settings-pane {
-        &::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-            background-color: transparent;
-        }
-
-        &::-webkit-scrollbar-track:vertical {
-            margin: 4px 0;
-        }
-
-        &::-webkit-scrollbar-thumb:vertical {
-            border: 1px solid transparent;
-            border-radius: 3px;
-            background-color: var(--typos-settings-scrollbar);
-            background-clip: padding-box;
-        }
-
-        &::-webkit-scrollbar-thumb:vertical:hover {
-            background-color: var(--typos-settings-scrollbar-hover);
-        }
-
-        @supports not selector(::-webkit-scrollbar) {
-            scrollbar-color: var(--typos-settings-scrollbar) transparent;
-            scrollbar-width: thin;
-        }
+        .typos-thin-scrollbar(var(--typos-settings-scrollbar), var(--typos-settings-scrollbar-hover));
     }
 
     .typos-settings-tab {
@@ -1966,6 +2010,8 @@
 }
 
 .typos-menu {
+    --typos-menu-scrollbar: rgba(0, 0, 0, 0.22);
+    --typos-menu-scrollbar-hover: rgba(0, 0, 0, 0.4);
     position: fixed;
     z-index: 5010;
     box-sizing: border-box;
@@ -1986,6 +2032,8 @@
     user-select: none;
 
     .dark & {
+        --typos-menu-scrollbar: rgba(255, 255, 255, 0.2);
+        --typos-menu-scrollbar-hover: rgba(255, 255, 255, 0.36);
         border-color: rgba(255, 255, 255, 0.09);
         background-color: @dark-bc-menu-bg;
         box-shadow: 0 3px 9px @dark-bc-shadow, 0 10px 24px rgba(0, 0, 0, 0.45);
@@ -1994,6 +2042,10 @@
 
     &.typos-menu-fixes {
         min-width: 128px;
+    }
+
+    &.typos-menu-lines {
+        min-width: 120px;
     }
 
     .typos-menu-item {
@@ -2054,6 +2106,12 @@
         }
     }
 
+    &.typos-menu-ask .typos-menu-item,
+    &.typos-menu-lines .typos-menu-item {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
     &.typos-menu-languages {
         display: flex;
         flex-direction: column;
@@ -2108,7 +2166,7 @@
     }
 
     &.typos-menu-ask {
-        width: 290px;
+        width: 260px;
         max-width: 85vw;
         max-height: min(27rem, 70vh);
         padding: 0;
@@ -2123,24 +2181,31 @@
     }
 
     .typos-menu-title {
-        padding: 10px 14px 6px;
-        color: #666;
+        margin-bottom: 4px;
+        padding: 9px 14px 8px;
+        border-bottom: 1px solid @bc-menu-separator;
+        color: #888;
         font-size: 13px;
         white-space: normal;
         overflow-wrap: anywhere;
 
         .dark & {
-            color: #b4b4b4;
+            border-bottom-color: @dark-bc-menu-separator;
+            color: #8c8c8c;
         }
 
         b {
-            color: @bc-menu-text;
+            color: #555;
             font-weight: 600;
 
             .dark & {
-                color: @dark-bc-menu-text;
+                color: #c8c8c8;
             }
         }
+    }
+
+    .typos-menu-title + .typos-menu-other {
+        padding-top: 6px;
     }
 
     .typos-menu-list + .typos-menu-other,
@@ -2181,6 +2246,7 @@
             border-radius: 5px;
             font-size: 14px;
             line-height: 20px;
+            transition: none;
 
             .dark & {
                 background-color: #1f1f1f;
@@ -2193,6 +2259,19 @@
 
             .dark &:not(:focus) {
                 border-color: rgba(255, 255, 255, 0.18);
+                box-shadow: none;
+            }
+
+            &:focus {
+                border-color: @bc-btn-border-focused;
+                outline: none;
+                box-shadow: none;
+            }
+
+            .dark &:focus {
+                border-color: @dark-bc-btn-border-focused;
+                outline: none;
+                background-color: #1f1f1f;
                 box-shadow: none;
             }
 
@@ -2256,6 +2335,11 @@
             display: none;
         }
     }
+}
+
+:root .typos-menu,
+.typos-menu .typos-menu-list {
+    .typos-thin-scrollbar(var(--typos-menu-scrollbar), var(--typos-menu-scrollbar-hover));
 }
 
 .typos-menu.typos-menu-card {
