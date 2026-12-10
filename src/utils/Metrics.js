@@ -136,7 +136,8 @@ define(function (require, exports, module) {
         TERMINAL: "term",
         MD: "md",
         GUIDE: "guide",
-        LSP: "lsp"
+        LSP: "lsp",
+        TYPOS: "typos"
     };
 
     /**
