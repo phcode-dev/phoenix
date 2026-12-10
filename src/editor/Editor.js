@@ -1576,6 +1576,71 @@ define(function (require, exports, module) {
     };
 
     /**
+     * Shows ghost text inside a line: faint text that is drawn in the editor but is not part of the document.
+     * Use it to preview text that the user can accept, like an inline completion or a suggested fix. The
+     * document, the undo history and the selection stay as they are, and the text after the position moves
+     * to make room. A cursor at the same position is drawn before the ghost text.
+     *
+     * The ghost text stays until `clear()` is called on the returned marker, or `clearAllMarks()` is called
+     * with its `markType`. Clear it as soon as it is no longer valid, for example when the document changes.
+     *
+     * @example
+     * ```js
+     * const pos = editor.getCursorPos();
+     * const ghost = editor.setGhostText("myExtension.completion", "console.log()", pos, {
+     *     onClick: function () {
+     *         ghost.clear();
+     *         editor.replaceRange("console.log()", pos);
+     *     }
+     * });
+     * // to remove it without accepting it
+     * ghost.clear();
+     * ```
+     * @param {string} markType - A String that can be used to label the mark type.
+     * @param {string} text - The text to show. It is drawn on one line: line breaks in it are shown as spaces.
+     * @param {{line: number, ch: number}} [cursorPos] - Where to show the text. Optional, if not specified, will
+     * use current pos
+     * @param {Object} [options] - When given, it should be an object that may contain the following
+     * configuration options:
+     * @param {string} [options.className] - CSS class names to add to the ghost text element, to style it.
+     * @param {function(MouseEvent)} [options.onClick] - Called when the user presses the primary mouse button
+     * on the ghost text, usually to accept it. The editor keeps the focus. Without it, a click on the ghost
+     * text goes to the editor, like a click on any other text.
+     * @param {string} [options.title] - A tooltip to show when the mouse is over the ghost text. It is shown
+     * only for ghost text that has an `onClick`.
+     * @return {{clear, find, element}} TextMarker - `clear()` removes the ghost text, `find()` returns its
+     * current position if it is still in the document, and `element` is its DOM node.
+     */
+    Editor.prototype.setGhostText = function (markType, text, cursorPos, options) {
+        options = options || {};
+        const element = window.document.createElement("span");
+        element.className = "editor-ghost-text";
+        if (options.className) {
+            element.className += " " + options.className;
+        }
+        if (options.title) {
+            element.title = options.title;
+        }
+        element.textContent = String(text).replace(/\r\n?|[\n\u2028\u2029]/g, " ");
+        element.setAttribute("aria-hidden", "true");
+        if (options.onClick) {
+            element.classList.add("editor-ghost-text-clickable");
+            element.addEventListener("mousedown", function (event) {
+                // Ctrl-click on a Mac opens the context menu, like the other mouse buttons do.
+                if (event.button !== 0 || (brackets.platform === "mac" && event.ctrlKey)) {
+                    return;
+                }
+                // The editor keeps its focus and its selection when the ghost text is pressed.
+                event.preventDefault();
+                options.onClick(event);
+            });
+        }
+        const newMark = this.setBookmark(markType, cursorPos, {widget: element, insertLeft: true});
+        newMark.element = element;
+        return newMark;
+    };
+
+    /**
      * Returns an array of all the bookmarks and marked ranges found between the given positions (non-inclusive).
      * @param {{line: number, ch: number}} cursorFrom - Mark start position
      * @param {{line: number, ch: number}} cursorTo - Mark end position
@@ -1654,8 +1719,9 @@ define(function (require, exports, module) {
                         return false;
                     }
 
-                    const startLine = range.from.line;
-                    const endLine = range.to.line;
+                    // A bookmark is at one position, and has no from and to.
+                    const startLine = (range.from || range).line;
+                    const endLine = (range.to || range).line;
 
                     // Check if the mark overlaps with any of the specified lines
                     return lineNumbers.some(line => line >= startLine && line <= endLine);

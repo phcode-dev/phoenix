@@ -2502,6 +2502,77 @@ define(function (require, exports, module) {
                 mark = myEditor.getAllMarks();
                 expect(mark.length).toBe(0);
             });
+
+            it("should setGhostText show text that is not part of the document", function () {
+                const text = myEditor.document.getText();
+                const ghost = myEditor.setGhostText("ghost1", "one\ntwo\u2028three", {line: 0, ch: 5}, {
+                    className: "myGhost",
+                    title: "a ghost"
+                });
+                expect(ghost.markType).toBe("ghost1");
+                expect(ghost.type).toBe("bookmark");
+                expect(ghost.find().line).toBe(0);
+                expect(ghost.find().ch).toBe(5);
+                expect(ghost.element.textContent).toBe("one two three");
+                expect(ghost.element.className).toBe("editor-ghost-text myGhost");
+                expect(ghost.element.title).toBe("a ghost");
+                expect(ghost.element.getAttribute("aria-hidden")).toBe("true");
+                expect(myEditor.findMarksAt({line: 0, ch: 5}, "ghost1").length).toBe(1);
+                expect(myEditor.document.getText()).toBe(text);
+                expect(myEditor.document.isDirty).toBeFalse();
+                expect(myEditor.getSelectedText()).toBe("");
+
+                ghost.clear();
+                expect(ghost.find()).toBeFalsy();
+                expect(myEditor.getAllMarks("ghost1").length).toBe(0);
+            });
+
+            it("should setGhostText use the cursor position when none is given", function () {
+                myEditor.setCursorPos(2, 4);
+                const ghost = myEditor.setGhostText("ghost2", "text");
+                expect(ghost.find().line).toBe(2);
+                expect(ghost.find().ch).toBe(4);
+                expect(myEditor.getCursorPos().ch).toBe(4);
+            });
+
+            it("should setGhostText call onClick when the ghost text is pressed", function () {
+                const pressed = [];
+                const ghost = myEditor.setGhostText("ghost3", "text", {line: 0, ch: 5}, {
+                    onClick: event => pressed.push(event.button)
+                });
+                expect(ghost.element.classList.contains("editor-ghost-text-clickable")).toBeTrue();
+                const press = new MouseEvent("mousedown", {button: 0, bubbles: true, cancelable: true});
+                ghost.element.dispatchEvent(press);
+                expect(pressed).toEqual([0]);
+                expect(press.defaultPrevented).toBeTrue();
+                const other = new MouseEvent("mousedown", {button: 2, bubbles: true, cancelable: true});
+                ghost.element.dispatchEvent(other);
+                expect(pressed).toEqual([0]);
+                expect(other.defaultPrevented).toBeFalse();
+
+                const plain = myEditor.setGhostText("ghost3", "text", {line: 1, ch: 0});
+                expect(plain.element.classList.contains("editor-ghost-text-clickable")).toBeFalse();
+            });
+
+            it("should clearAllMarks clear ghost text of its markType only", function () {
+                myEditor.setGhostText("ghost4", "one", {line: 0, ch: 5});
+                myEditor.setGhostText("ghost5", "two", {line: 1, ch: 2});
+                myEditor.clearAllMarks("ghost4");
+                expect(myEditor.getAllMarks("ghost4").length).toBe(0);
+                expect(myEditor.getAllMarks("ghost5").length).toBe(1);
+            });
+
+            it("should clearAllMarks clear ghost text and bookmarks on given line only", function () {
+                myEditor.setGhostText("ghost6", "one", {line: 0, ch: 5});
+                myEditor.setGhostText("ghost6", "two", {line: 2, ch: 2}, null);
+                myEditor.setBookmark("book", {line: 2, ch: 3});
+                myEditor.clearAllMarks("ghost6", [2]);
+                expect(myEditor.getAllMarks("ghost6").length).toBe(1);
+                expect(myEditor.getAllMarks("ghost6")[0].find().line).toBe(0);
+                myEditor.clearAllMarks(undefined, [2]);
+                expect(myEditor.getAllMarks("book").length).toBe(0);
+                expect(myEditor.getAllMarks("ghost6").length).toBe(1);
+            });
         });
         describe("Editor History undo redo", function () {
 
