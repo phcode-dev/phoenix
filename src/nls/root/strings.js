@@ -2318,7 +2318,7 @@ define({
     "SPELL_GRAMMAR_NOTHING_FOUND": "No issues found in the text checked.",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_TITLE": "Typos",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_FOUND": "This file has text in {0}. Check {0} spelling too?",
-    "SPELL_GRAMMAR_LANGUAGE_OFFER_UI": "Phoenix Code is in {0}. Check {0} spelling too?",
+    "SPELL_GRAMMAR_LANGUAGE_OFFER_UI": "{APP_NAME} is in {0}. Check {0} spelling too?",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_ADD": "Check {0}",
     "SPELL_GRAMMAR_LANGUAGE_OFFER_NEVER": "Don’t ask again",
     "DESCRIPTION_SPELL_GRAMMAR_WORDS": "Words that Typos never flags as misspelled, in any project. Letter case is ignored.",
