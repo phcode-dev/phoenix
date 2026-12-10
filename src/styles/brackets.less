@@ -281,6 +281,17 @@ html, body {
     .editor-wavy-underline(@editor-underline-info) !important;
 }
 
+.editor-ghost-text {
+    opacity: 0.5;
+    font-style: italic;
+    .user-select(none);
+}
+
+.editor-ghost-text-clickable {
+    cursor: pointer;
+    pointer-events: auto;
+}
+
 // LSP DiagnosticTag text styles, added on top of the squiggle classes above:
 // unused symbols (tag Unnecessary) render faded, deprecated usages (tag Deprecated)
 // render struck through.
