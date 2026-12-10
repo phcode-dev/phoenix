@@ -1,6 +1,7 @@
 @typos-spelling: #5f9a1c;
 @typos-grammar: #2388da;
 @typos-pro: #fbb03b;
+@typos-system-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
 #spell-grammar-panel {
     --typos-size: 14px;
@@ -1573,14 +1574,76 @@
     }
 }
 
-#quick-view-container:has(.typos-card) {
+#quick-view-container:has(.typos-card):not(:has(.quick-view-partition)) {
+    max-width: none;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    text-align: start;
+
+    .dark & {
+        background: none;
+        box-shadow: none;
+    }
+
     &.preview-bubble-above {
-        margin-top: 6px;
+        margin-top: 7px;
+        transform-origin: 16px bottom;
     }
 
     &.preview-bubble-below {
-        margin-top: -6px;
+        margin-top: -7px;
+        transform-origin: 16px top;
     }
+
+    &:has(.typos-full) {
+        margin-left: -12px;
+
+        &.preview-bubble-above {
+            margin-top: 2px;
+        }
+
+        &.preview-bubble-below {
+            margin-top: -2px;
+        }
+    }
+
+    .typos-full::before {
+        content: "";
+        position: absolute;
+        left: var(--typos-arrow, 22px);
+        width: 10px;
+        height: 10px;
+        border: 0.5px solid var(--typos-edge);
+        border-right: 0;
+        border-bottom: 0;
+        background-color: var(--typos-pop);
+    }
+
+    &.preview-bubble-below .typos-full::before {
+        top: -6px;
+        transform: rotate(45deg);
+    }
+
+    &.preview-bubble-above .typos-full::before {
+        bottom: -6px;
+        transform: rotate(225deg);
+    }
+}
+
+.CodeMirror .typos-ghost {
+    margin-left: 0.6ch;
+    border-radius: 2px;
+
+    &:hover {
+        background-color: rgba(10, 132, 255, 0.18);
+        opacity: 0.85;
+    }
+}
+
+.CodeMirror .typos-struck {
+    opacity: 0.6;
+    text-decoration: line-through;
 }
 
 .typos-icon-btn {
@@ -1666,343 +1729,226 @@
 }
 
 .typos-card {
-    --typos-hover: rgba(0, 0, 0, 0.08);
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    align-self: stretch;
+    --typos-pop: #f7f7f7;
+    --typos-edge: rgba(0, 0, 0, 0.16);
+    --typos-label: rgba(0, 0, 0, 0.85);
+    --typos-quiet: rgba(0, 0, 0, 0.6);
+    --typos-faint: rgba(0, 0, 0, 0.32);
+    --typos-line: rgba(0, 0, 0, 0.1);
+    --typos-pick: #0a64d8;
+    --typos-warn: #8a5a00;
     box-sizing: border-box;
-    min-width: 236px;
-    max-width: 330px;
-    padding: 2px;
-    color: @bc-text;
+    border: 0.5px solid var(--typos-edge);
+    background-color: var(--typos-pop);
+    color: var(--typos-label);
+    font-family: @typos-system-font;
     font-size: 13px;
-    font-weight: @font-weight-semibold;
-    line-height: 18px;
     text-align: start;
-    overflow-wrap: anywhere;
     user-select: none;
 
     .dark & {
-        --typos-hover: rgba(255, 255, 255, 0.1);
-        color: @dark-bc-text;
+        --typos-pop: #2b2b2d;
+        --typos-edge: rgba(255, 255, 255, 0.14);
+        --typos-label: rgba(255, 255, 255, 0.85);
+        --typos-quiet: rgba(255, 255, 255, 0.55);
+        --typos-faint: rgba(255, 255, 255, 0.25);
+        --typos-line: rgba(255, 255, 255, 0.1);
+        --typos-warn: #ffd60a;
     }
 
     &:focus {
         outline: none;
     }
 
-    .typos-card-head {
+    button {
+        margin: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        font: inherit;
+        text-shadow: none;
+        cursor: default;
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    &.typos-strip {
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-top: -2px;
+        gap: 2px;
+        padding: 4px;
+        border-radius: 8px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        line-height: 22px;
+        white-space: nowrap;
 
-        .typos-fix-all {
-            margin: -3px -8px -3px 0;
+        .dark & {
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
         }
+    }
 
-        .typos-more {
-            margin: -3px -5px -3px 0;
+    &:has(.typos-strip-status) {
+        animation: typos-late 0.01s linear 0.25s both;
+    }
+
+    .typos-strip-status {
+        padding: 0 9px;
+        color: var(--typos-quiet);
+    }
+
+    .typos-strip-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 22px;
+        padding: 0 9px;
+        border-radius: 5px;
+        color: var(--typos-quiet);
+        line-height: 22px;
+
+        i {
+            font-size: 10px;
         }
+    }
+
+    .typos-unlock i {
+        color: @typos-pro;
+        font-size: 11px;
+    }
+
+    &.typos-full {
+        position: relative;
+        min-width: 240px;
+        max-width: 340px;
+        padding: 0 0 5px;
+        border-radius: 10px;
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 34px rgba(0, 0, 0, 0.22);
+        line-height: 16px;
+
+        .dark & {
+            box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 34px rgba(0, 0, 0, 0.5);
+        }
+    }
+
+    .typos-card-head {
+        max-width: 300px;
+        padding: 10px 14px 8px;
+        color: var(--typos-quiet);
+        font-size: 12px;
+        line-height: 16px;
+        overflow-wrap: anywhere;
     }
 
     .typos-card-title {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        color: @bc-text-thin-quiet;
-        font-size: 12px;
-        font-weight: @font-weight-semibold;
-        letter-spacing: 0.1px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-
-        .dark & {
-            color: @dark-bc-text-quiet;
-        }
+        color: var(--typos-label);
+        font-weight: 600;
     }
 
-    .typos-card-body {
-        display: flex;
-        flex-direction: column;
-        gap: 9px;
-        min-width: 0;
-
-        &:empty {
-            display: none;
-        }
+    .typos-card-reason::before {
+        content: "·";
+        margin: 0 5px;
     }
 
-    .typos-fix {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        gap: 4px 8px;
-        min-width: 0;
-
-        .typos-options {
-            flex: 1 1 170px;
-        }
-    }
-
-    .typos-from {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        max-width: 100%;
-        min-height: 26px;
-        color: @bc-text-thin-quiet;
-        font-size: 14px;
-
-        .dark & {
-            color: @dark-bc-text-quiet;
-        }
-
-        .fa-arrow-right {
-            flex: none;
-            font-size: 10px;
-            opacity: 0.85;
-        }
-    }
-
+    .typos-card-body,
     .typos-options {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        min-width: 0;
+        flex-direction: column;
     }
 
-    .typos-option {
+    .typos-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         box-sizing: border-box;
-        max-width: 100%;
-        min-height: 26px;
-        margin: 0;
-        padding: 3px 10px;
-        border: 1px solid @bc-btn-border;
+        min-height: 22px;
+        margin: 0 5px;
+        padding: 0 9px;
         border-radius: 4px;
-        background-color: #e9eded;
-        box-shadow: none;
-        color: @bc-text;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: inherit;
-        line-height: 18px;
+        color: var(--typos-label);
+        line-height: 22px;
         text-align: start;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
-        cursor: pointer;
+        white-space: nowrap;
 
-        .dark & {
-            border-color: @dark-bc-btn-border;
-            background-color: @dark-bc-btn-bg;
-            color: @dark-bc-text;
-        }
-
-        &:hover {
-            background-color: lighten(@bc-btn-bg, 5%);
-
-            .dark & {
-                background-color: lighten(@dark-bc-btn-bg, 10%);
-            }
-        }
-
-        &.primary {
-            border-color: #0f62a3;
-            background-color: #1474bf;
-            color: #fff;
-
-            .dark & {
-                border-color: #0a82e0;
-                background-color: @dark-bc-primary-btn-bg;
-                color: #fff;
-            }
-
-            &:hover {
-                background-color: #0f67ac;
-
-                .dark & {
-                    background-color: #0b7bd8;
-                }
-            }
-        }
-
-        &:focus {
-            border-color: @bc-btn-border-focused;
-            outline: none;
-            box-shadow: 0 0 0 1px @bc-btn-border-focused-glow;
-
-            .dark & {
-                border-color: @dark-bc-btn-border-focused;
-                box-shadow: 0 0 0 1px @dark-bc-btn-border-focused-glow;
-            }
+        .fa-chevron-right {
+            margin-left: auto;
+            padding-left: 18px;
+            color: var(--typos-faint);
+            font-size: 9px;
         }
 
         &.disabled {
-            opacity: 0.5;
-            cursor: default;
-
-            &:hover {
-                background-color: #e9eded;
-
-                .dark & {
-                    background-color: @dark-bc-btn-bg;
-                }
-            }
+            color: var(--typos-faint);
         }
     }
 
-    .typos-unlock {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
+    .typos-strip-btn:focus,
+    .typos-row:focus,
+    .typos-row[aria-expanded="true"],
+    &:not(:focus-within) .typos-strip-btn:hover,
+    &:not(:focus-within) .typos-strip-btn.primary,
+    &:not(:focus-within) .typos-row:hover:not(.disabled),
+    &:not(:focus-within) .typos-row.primary {
+        background-color: var(--typos-pick);
+        color: #fff;
 
-        i {
-            color: @typos-pro;
-            font-size: 11px;
+        .fa-chevron-right {
+            color: #fff;
         }
     }
 
-    .typos-change {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 2px 5px;
+    &:not(:focus-within):has(.typos-strip-btn:hover) .typos-strip-btn.primary:not(:hover) {
+        background: none;
+        color: var(--typos-quiet);
+    }
+
+    &:not(:focus-within):has(.typos-row:hover:not(.disabled)) .typos-row.primary:not(:hover),
+    &:not(:focus-within):has(.typos-row[aria-expanded="true"]) .typos-row.primary:not(:hover) {
+        background: none;
+        color: var(--typos-label);
+    }
+
+    .typos-row-label {
         min-width: 0;
-        font-size: 14px;
-        line-height: 20px;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .typos-old {
-        min-width: 0;
-        color: #5a5a5a;
-        text-decoration: line-through;
-        text-decoration-color: #f74687;
-        text-decoration-thickness: 1.5px;
-
-        .dark & {
-            color: #bdbdbd;
-            text-decoration-color: #ff5388;
-        }
-    }
-
-    .typos-new,
-    .typos-none-word {
-        color: @bc-text-emphasized;
+    .typos-option .typos-row-label {
         font-weight: 600;
-
-        .dark & {
-            color: #f2f2f2;
-        }
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
-    .typos-insert {
-        display: inline-block;
-        box-sizing: border-box;
-        min-width: 13px;
-        margin: 0 -2px 0 -4px;
-        padding: 0 3px;
-        border: 1px solid rgba(0, 0, 0, 0.35);
-        border-radius: 3px;
-        background-color: rgba(255, 255, 255, 0.5);
-        color: @bc-text-emphasized;
-        font-weight: 600;
-        line-height: 16px;
-        text-align: center;
-
-        .dark & {
-            border-color: rgba(255, 255, 255, 0.4);
-            background-color: rgba(255, 255, 255, 0.08);
-            color: #f2f2f2;
-        }
+    .typos-separator {
+        height: 1px;
+        margin: 5px 14px;
+        background-color: var(--typos-line);
     }
 
-    .typos-none {
-        color: @bc-text-thin-quiet;
-        font-size: 14px;
-        line-height: 20px;
-
-        .dark & {
-            color: @dark-bc-text-quiet;
-        }
-    }
-
+    .typos-note,
     .typos-why {
         max-width: 300px;
-        color: @bc-text-thin-quiet;
+        padding: 2px 14px 6px;
+        color: var(--typos-quiet);
         font-size: 12px;
         line-height: 16px;
-        user-select: text;
-
-        .dark & {
-            color: @dark-bc-text-quiet;
-        }
+        overflow-wrap: anywhere;
     }
 
     .typos-note {
-        max-width: 280px;
-        color: #8a6200;
-        font-size: 12px;
-        line-height: 16px;
-        user-select: text;
+        color: var(--typos-warn);
+    }
+}
 
-        .dark & {
-            color: #d7b46a;
-        }
+@keyframes typos-late {
+    from {
+        opacity: 0;
     }
 
-    .typos-flat {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        gap: 6px;
-        box-sizing: border-box;
-        height: 24px;
-        margin: 0;
-        padding: 0 7px;
-        border: 0;
-        border-radius: @bc-border-radius;
-        background: none;
-        box-shadow: none;
-        color: @bc-text;
-        font-family: inherit;
-        font-size: 12.5px;
-        font-variant-numeric: tabular-nums;
-        font-weight: inherit;
-        line-height: 24px;
-        white-space: nowrap;
-        cursor: pointer;
-
-        .dark & {
-            color: @dark-bc-text;
-        }
-
-        i {
-            font-size: 10.5px;
-            opacity: 0.9;
-        }
-
-        &:hover,
-        &[aria-expanded="true"] {
-            background-color: var(--typos-hover);
-            color: @bc-text-emphasized;
-
-            .dark & {
-                color: #f2f2f2;
-            }
-        }
-
-        &:focus {
-            outline: none;
-        }
-
-        &:focus-visible {
-            box-shadow: inset 0 0 0 1px @bc-btn-border-focused, 0 0 0 1px @bc-btn-border-focused-glow;
-
-            .dark & {
-                box-shadow: inset 0 0 0 1px @dark-bc-btn-border-focused, 0 0 0 1px @dark-bc-btn-border-focused-glow;
-            }
-        }
+    to {
+        opacity: 1;
     }
 }
 
@@ -2295,6 +2241,41 @@
 
         &[hidden] {
             display: none;
+        }
+    }
+}
+
+.typos-menu.typos-menu-card {
+    padding: 5px 0;
+    border: 0.5px solid rgba(0, 0, 0, 0.16);
+    border-radius: 7px;
+    background-color: #f7f7f7;
+    box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 10px 30px rgba(0, 0, 0, 0.22);
+    color: rgba(0, 0, 0, 0.85);
+    font-family: @typos-system-font;
+    font-size: 13px;
+    line-height: 22px;
+
+    .dark & {
+        border-color: rgba(255, 255, 255, 0.14);
+        background-color: #2a2a2c;
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 10px 30px rgba(0, 0, 0, 0.45);
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .typos-menu-item {
+        margin: 0 5px;
+        padding: 0 9px;
+        border-radius: 4px;
+        font-weight: 600;
+
+        &.highlight {
+            background-color: #0a64d8;
+            color: #fff;
+
+            .dark & {
+                background-color: #0a64d8;
+            }
         }
     }
 }

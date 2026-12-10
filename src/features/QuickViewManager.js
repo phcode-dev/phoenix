@@ -145,6 +145,11 @@
  * 1. `content`: Either `HTML` as text, a `DOM Node` or a `Jquery Element`.
  * 1. `editsDoc`: Optional, set to true to keep the quick view open across document edits.
  * 1. `onShown`, `onHidden`: Optional callbacks for work that should only run while the preview is mounted.
+ * 1. `placement`: Optional, where the quick view goes next to the text, as `{side, align}`. `side` is `"above"`
+ *    (the default) or `"below"`; a quick view that does not fit there still goes to the other side. `align` is
+ *    `"center"` (the default), or `"start"` or `"end"` to line up its left edge with the start or the end of the
+ *    text. It can be changed while the quick view is shown, and is read again whenever the content changes.
+ *    Where several providers show in one quick view, the first `placement` among them is used for all of it.
  *
  * #### Modifying the QuickView content after resolving `getQuickView` promise
  * Some advanced/interactive extensions may need to do dom operations on the quick view content.
@@ -336,16 +341,37 @@ define(function (require, exports, module) {
             hidePreview();
             return;
         }
-        let previewWidth  = $previewContainer.outerWidth(),
-            top           = ypos - $previewContainer.outerHeight() - POINTER_HEIGHT,
-            left          = xpos - previewWidth / 2,
-            elementRect = {
-                top: top,
-                left: left - POPOVER_HORZ_MARGIN,
-                height: $previewContainer.outerHeight() + POINTER_HEIGHT,
-                width: previewWidth + 2 * POPOVER_HORZ_MARGIN
+        const placed = popoverState.results.find(result => result.placement),
+            placement = placed ? placed.placement : {},
+            wantsBelow = placement.side === "below",
+            $editorRoot = $(editor.getRootElement()),
+            previewWidth = $previewContainer.outerWidth(),
+            previewHeight = $previewContainer.outerHeight(),
+            topAbove = ypos - previewHeight - POINTER_HEIGHT,
+            // A preview that is asked to be below goes under all of its text, also where that spans lines.
+            topBelow = (wantsBelow ? popoverState.yend : ybot) + POINTER_HEIGHT;
+        let top,
+            left = xpos - previewWidth / 2;
+        if (placement.align === "start") {
+            left = popoverState.xstart;
+        } else if (placement.align === "end") {
+            left = popoverState.xend;
+        }
+        const rectAt = function (rectTop) {
+                return {
+                    top: rectTop,
+                    left: left - POPOVER_HORZ_MARGIN,
+                    height: previewHeight + POINTER_HEIGHT,
+                    width: previewWidth + 2 * POPOVER_HORZ_MARGIN
+                };
             },
-            clip = ViewUtils.getElementClipSize($(editor.getRootElement()), elementRect);
+            clip = ViewUtils.getElementClipSize($editorRoot, rectAt(topAbove));
+        // If clipped on top, flip popover below line. One that is asked to be below stays there unless it
+        // only fits above.
+        let isBelow = clip.top > 0;
+        if (wantsBelow && !isBelow) {
+            isBelow = ViewUtils.getElementClipSize($editorRoot, rectAt(topBelow)).bottom <= 0;
+        }
 
         // Prevent horizontal clipping
         if (clip.left > 0) {
@@ -354,13 +380,13 @@ define(function (require, exports, module) {
             left -= clip.right;
         }
 
-        // If clipped on top, flip popover below line
-        if (clip.top > 0) {
-            top = ybot + POINTER_HEIGHT;
+        if (isBelow) {
+            top = topBelow;
             $previewContainer
                 .removeClass("preview-bubble-above")
                 .addClass("preview-bubble-below");
         } else {
+            top = topAbove;
             $previewContainer
                 .removeClass("preview-bubble-below")
                 .addClass("preview-bubble-above");
@@ -390,6 +416,28 @@ define(function (require, exports, module) {
         return editor.indexFromPos(result.end) > editor.indexFromPos(popover.end);
     }
 
+    /**
+     * Reads where the text of a popover is on screen. It is read again when the popover's content changes,
+     * as a provider may draw into the line itself, which moves the text.
+     * @private
+     */
+    function _measurePopover(editor, popover) {
+        const startCoord = editor.charCoords(popover.start),
+            endCoord = editor.charCoords(popover.end);
+        popover.xpos = (endCoord.left - startCoord.left) / 2 + startCoord.left;
+        if(endCoord.left<startCoord.left){
+            // this probably spans multiple lines, just show at start cursor position
+            popover.xpos = startCoord.left;
+        }
+        popover.xstart = startCoord.left;
+        // Where the last character ends, as a widget at the end of the text is not part of it.
+        popover.xend = popover.end.ch > 0 ?
+            editor.charCoords({line: popover.end.line, ch: popover.end.ch - 1}).right : endCoord.left;
+        popover.ytop = startCoord.top;
+        popover.ybot = startCoord.bottom;
+        popover.yend = endCoord.bottom;
+    }
+
     function _createPopoverState(editor, popoverResults) {
         if (popoverResults && popoverResults.length) {
             let popover = {
@@ -415,15 +463,7 @@ define(function (require, exports, module) {
                 popover.content.append($(`<div ${cssClass} ></div>`).append(result.content));
             }
 
-            let startCoord = editor.charCoords(popover.start),
-                endCoord = editor.charCoords(popover.end);
-            popover.xpos = (endCoord.left - startCoord.left) / 2 + startCoord.left;
-            if(endCoord.left<startCoord.left){
-                // this probably spans multiple lines, just show at start cursor position
-                popover.xpos = startCoord.left;
-            }
-            popover.ytop = startCoord.top;
-            popover.ybot = startCoord.bottom;
+            _measurePopover(editor, popover);
             popover.visible = false;
             popover.editor  = editor;
             return popover;
@@ -517,9 +557,10 @@ define(function (require, exports, module) {
 
             exports.off(_EVENT_POPUP_CONTENT_MUTATED);
             exports.on(_EVENT_POPUP_CONTENT_MUTATED, ()=>{
-                if(!popoverState || !editor){
+                if(!popoverState || !popoverState.start || !editor){
                     return;
                 }
+                _measurePopover(editor, popoverState);
                 positionPreview(editor, popoverState.xpos, popoverState.ytop, popoverState.ybot);
             });
         }
@@ -680,6 +721,10 @@ define(function (require, exports, module) {
 
     let mouseInPreviewContainer = false;
     function mouseOut(_evt) {
+        if (_evt.relatedTarget && _evt.currentTarget.contains(_evt.relatedTarget)) {
+            // The pointer is still in the editor, where its moves decide what becomes of the preview.
+            return;
+        }
         setTimeout(()=>{
             if(mouseInPreviewContainer || $previewContainer[0].contains(_evt.toElement) || quickViewLocked){
                 return;
@@ -748,6 +793,8 @@ define(function (require, exports, module) {
 
     /** Open a provider's preview by keyboard or menu without waiting for a hover. */
     function showQuickView(editor, result) {
+        // A preview that is still up may have drawn into the line, so it goes before the text is measured.
+        hidePreview();
         showPopover(_createPopoverState(editor, [result]));
     }
 
