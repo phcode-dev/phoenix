@@ -54,6 +54,7 @@ const Editor = brackets.getModule("editor/Editor")
         * [.operation(execFn)](#Editor+operation) ⇒ <code>\*</code>
         * [.markToken(markType, cursor, [options])](#Editor+markToken) ⇒ <code>Object</code>
         * [.setBookmark(markType, [cursorPos], [options])](#Editor+setBookmark) ⇒ <code>Object</code>
+        * [.setGhostText(markType, text, [cursorPos], [options])](#Editor+setGhostText) ⇒ <code>Object</code>
         * [.findMarks(cursorFrom, cursorTo, [markType])](#Editor+findMarks) ⇒ <code>Array.&lt;TextMarker&gt;</code>
         * [.findMarksAt(cursorPos, [markType])](#Editor+findMarksAt) ⇒ <code>Array.&lt;TextMarker&gt;</code>
         * [.getMarksAfter(position, markType)](#Editor+getMarksAfter) ⇒ <code>Array.&lt;TextMarker&gt;</code>
@@ -662,6 +663,43 @@ position of the bookmark, if it is still in the document, and `clear` explicitly
 | [options.insertLeft] | <code>boolean</code> | By default, text typed when the cursor is on top of the bookmark will end up to the right of the bookmark. Set this option to true to make it go to the left instead. |
 | [options.handleMouseEvents] | <code>boolean</code> | As with markText, this determines whether mouse events on the widget inserted for this bookmark are handled by CodeMirror. The default is false. |
 
+<a name="Editor+setGhostText"></a>
+
+### editor.setGhostText(markType, text, [cursorPos], [options]) ⇒ <code>Object</code>
+Shows ghost text inside a line: faint text that is drawn in the editor but is not part of the document.
+Use it to preview text that the user can accept, like an inline completion or a suggested fix. The
+document, the undo history and the selection stay as they are, and the text after the position moves
+to make room. A cursor at the same position is drawn before the ghost text.
+
+The ghost text stays until `clear()` is called on the returned marker, or `clearAllMarks()` is called
+with its `markType`. Clear it as soon as it is no longer valid, for example when the document changes.
+
+**Kind**: instance method of [<code>Editor</code>](#Editor)  
+**Returns**: <code>Object</code> - TextMarker - `clear()` removes the ghost text, `find()` returns its
+current position if it is still in the document, and `element` is its DOM node.  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| markType | <code>string</code> | A String that can be used to label the mark type. |
+| text | <code>string</code> | The text to show. It is drawn on one line: line breaks in it are shown as spaces. |
+| [cursorPos] | <code>Object</code> | Where to show the text. Optional, if not specified, will use current pos |
+| [options] | <code>Object</code> | When given, it should be an object that may contain the following configuration options: |
+| [options.className] | <code>string</code> | CSS class names to add to the ghost text element, to style it. |
+| [options.onClick] | <code>function</code> | Called when the user presses the primary mouse button on the ghost text, usually to accept it. The editor keeps the focus. Without it, a click on the ghost text goes to the editor, like a click on any other text. |
+| [options.title] | <code>string</code> | A tooltip to show when the mouse is over the ghost text. It is shown only for ghost text that has an `onClick`. |
+
+**Example**  
+```js
+const pos = editor.getCursorPos();
+const ghost = editor.setGhostText("myExtension.completion", "console.log()", pos, {
+    onClick: function () {
+        ghost.clear();
+        editor.replaceRange("console.log()", pos);
+    }
+});
+// to remove it without accepting it
+ghost.clear();
+```
 <a name="Editor+findMarks"></a>
 
 ### editor.findMarks(cursorFrom, cursorTo, [markType]) ⇒ <code>Array.&lt;TextMarker&gt;</code>
