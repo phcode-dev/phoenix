@@ -1885,28 +1885,13 @@
 
     .typos-strip-btn:focus,
     .typos-row:focus,
-    .typos-row[aria-expanded="true"],
-    &:not(:focus-within) .typos-strip-btn:hover,
-    &:not(:focus-within) .typos-strip-btn.primary,
-    &:not(:focus-within) .typos-row:hover:not(.disabled),
-    &:not(:focus-within) .typos-row.primary {
+    &:not(:focus-within) .typos-lit {
         background-color: var(--typos-pick);
         color: #fff;
 
         .fa-chevron-right {
             color: #fff;
         }
-    }
-
-    &:not(:focus-within):has(.typos-strip-btn:hover) .typos-strip-btn.primary:not(:hover) {
-        background: none;
-        color: var(--typos-quiet);
-    }
-
-    &:not(:focus-within):has(.typos-row:hover:not(.disabled)) .typos-row.primary:not(:hover),
-    &:not(:focus-within):has(.typos-row[aria-expanded="true"]) .typos-row.primary:not(:hover) {
-        background: none;
-        color: var(--typos-label);
     }
 
     .typos-row-label {
