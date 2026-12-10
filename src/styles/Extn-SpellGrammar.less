@@ -935,6 +935,11 @@
     --typos-settings-switch: #b4b8b8;
     --typos-settings-button: @bc-btn-bg;
     --typos-settings-button-border: @bc-btn-border;
+    --typos-settings-scrollbar: rgba(0, 0, 0, 0.22);
+    --typos-settings-scrollbar-hover: rgba(0, 0, 0, 0.4);
+    --typos-settings-divider: @bc-panel-separator;
+    --typos-settings-row-line: rgba(0, 0, 0, 0.07);
+    --typos-settings-info: #8c8f8f;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -961,6 +966,16 @@
         --typos-settings-switch: #555;
         --typos-settings-button: #3c3c3c;
         --typos-settings-button-border: #555;
+        --typos-settings-scrollbar: rgba(255, 255, 255, 0.2);
+        --typos-settings-scrollbar-hover: rgba(255, 255, 255, 0.36);
+        --typos-settings-divider: #424242;
+        --typos-settings-row-line: rgba(255, 255, 255, 0.045);
+        --typos-settings-info: #8a8a8a;
+    }
+
+    &.typos-settings-placed {
+        position: fixed;
+        margin: 0;
     }
 
     button {
@@ -980,6 +995,8 @@
         border-radius: 0;
         background: none;
         box-shadow: none;
+        cursor: move;
+        touch-action: none;
 
         .dialog-title {
             overflow: hidden;
@@ -1017,6 +1034,35 @@
         border-right: 1px solid var(--typos-settings-line);
     }
 
+    .typos-settings-nav,
+    .typos-settings-pane {
+        &::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+            background-color: transparent;
+        }
+
+        &::-webkit-scrollbar-track:vertical {
+            margin: 4px 0;
+        }
+
+        &::-webkit-scrollbar-thumb:vertical {
+            border: 1px solid transparent;
+            border-radius: 3px;
+            background-color: var(--typos-settings-scrollbar);
+            background-clip: padding-box;
+        }
+
+        &::-webkit-scrollbar-thumb:vertical:hover {
+            background-color: var(--typos-settings-scrollbar-hover);
+        }
+
+        @supports not selector(::-webkit-scrollbar) {
+            scrollbar-color: var(--typos-settings-scrollbar) transparent;
+            scrollbar-width: thin;
+        }
+    }
+
     .typos-settings-tab {
         display: flex;
         flex: none;
@@ -1039,7 +1085,7 @@
             color: var(--typos-settings-strong);
         }
 
-        &[aria-selected="true"] {
+        &[aria-current="true"] {
             background-color: var(--typos-settings-on);
             box-shadow: inset 2px 0 var(--typos-settings-accent);
             color: var(--typos-settings-strong);
@@ -1073,20 +1119,62 @@
     }
 
     .typos-settings-pane {
+        position: relative;
         min-width: 0;
-        padding: 16px 24px;
+        margin-right: 5px;
+        padding: 16px 19px 24px 24px;
         overflow-y: auto;
     }
 
-    .typos-settings-section[hidden] {
-        display: none;
+    .typos-settings-section + .typos-settings-section {
+        margin-top: 24px;
+        padding-top: 24px;
+        border-top: 2px solid var(--typos-settings-divider);
     }
 
     .typos-settings-head {
         display: flex;
         align-items: baseline;
-        gap: 10px;
+        gap: 6px;
         margin-bottom: 8px;
+    }
+
+    .typos-settings-info {
+        display: inline-flex;
+        flex: none;
+        align-self: center;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 15px;
+        height: 15px;
+        margin-left: 2px;
+        padding-right: 1px;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        color: var(--typos-settings-info);
+        font: italic 600 11px/1 Georgia, serif;
+        cursor: help;
+
+        &:hover {
+            color: var(--typos-settings-strong);
+        }
+    }
+
+    .typos-settings-tip {
+        position: fixed;
+        z-index: 4;
+        box-sizing: border-box;
+        max-width: 340px;
+        padding: 4px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 3px;
+        background-color: #000;
+        color: #eee;
+        font-size: 13px;
+        line-height: 17px;
+        white-space: normal;
+        pointer-events: none;
     }
 
     .typos-settings-title {
@@ -1104,21 +1192,12 @@
         white-space: nowrap;
     }
 
-    .typos-settings-group {
-        border-top: 1px solid var(--typos-settings-line);
-    }
-
-    .typos-settings-caption + .typos-settings-group {
-        margin-top: 18px;
-    }
-
     .typos-check-group {
-        border-top: 0;
+        margin-top: 20px;
 
         .typos-settings-head {
             margin: 0;
             padding: 6px 2px;
-            border-bottom: 1px solid var(--typos-settings-line);
         }
     }
 
@@ -1140,7 +1219,7 @@
         margin: 0;
         padding: 0 2px;
         border: 0;
-        border-bottom: 1px solid var(--typos-settings-line);
+        border-top: 1px solid var(--typos-settings-row-line);
         border-radius: 0;
         background: none;
         box-shadow: none;
@@ -1217,31 +1296,27 @@
         flex: 1;
         box-sizing: border-box;
         min-width: 0;
-        height: 36px;
+        height: 28px;
         margin: 0;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
+        padding: 0 8px;
+        border: 1px solid transparent;
+        border-radius: 3px;
         background: none;
         box-shadow: none;
         color: var(--typos-settings-text);
         font-size: 14px;
+        transition: none;
 
         &:focus {
+            border-color: @bc-btn-border-focused;
             outline: none;
+            background: none;
             box-shadow: none;
         }
 
         &::placeholder {
             color: var(--typos-settings-faint);
         }
-    }
-
-    .typos-settings-caption {
-        margin: 6px 2px 0;
-        color: var(--typos-settings-quiet);
-        font-size: 13px;
-        line-height: 18px;
     }
 
     .typos-settings-button {
@@ -1378,6 +1453,81 @@
             outline: 1px solid var(--typos-settings-link);
             outline-offset: 2px;
         }
+    }
+
+    .typos-settings-grip {
+        position: absolute;
+        z-index: 2;
+        touch-action: none;
+
+        &[data-edge="n"],
+        &[data-edge="s"] {
+            right: 12px;
+            left: 12px;
+            height: 5px;
+        }
+
+        &[data-edge="e"],
+        &[data-edge="w"] {
+            top: 12px;
+            bottom: 12px;
+            width: 5px;
+        }
+
+        &[data-edge="ne"],
+        &[data-edge="se"],
+        &[data-edge="sw"],
+        &[data-edge="nw"] {
+            width: 12px;
+            height: 12px;
+        }
+
+        &[data-edge*="n"] {
+            top: 0;
+        }
+
+        &[data-edge*="e"] {
+            right: 0;
+        }
+
+        &[data-edge*="s"] {
+            bottom: 0;
+        }
+
+        &[data-edge*="w"] {
+            left: 0;
+        }
+    }
+
+    .typos-settings-cover {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 3;
+        cursor: move;
+        touch-action: none;
+    }
+
+    [data-edge="n"],
+    [data-edge="s"] {
+        cursor: ns-resize;
+    }
+
+    [data-edge="e"],
+    [data-edge="w"] {
+        cursor: ew-resize;
+    }
+
+    [data-edge="ne"],
+    [data-edge="sw"] {
+        cursor: nesw-resize;
+    }
+
+    [data-edge="nw"],
+    [data-edge="se"] {
+        cursor: nwse-resize;
     }
 
     @media (prefers-reduced-motion: reduce) {
