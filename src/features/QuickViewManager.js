@@ -741,17 +741,22 @@ define(function (require, exports, module) {
         mouseInPreviewContainer = false;
     }
 
+    function handleEditorScroll({target}) {
+        const wrapper = target.tagName === "TEXTAREA" && target.closest(".CodeMirror");
+        if (wrapper && wrapper.CodeMirror && wrapper.CodeMirror.getInputField() === target) {
+            return;
+        }
+        hidePreview();
+    }
+
     function setEnabled(_enabled, doNotSave) {
         if (enabled !== _enabled) {
             enabled = _enabled;
             let editorHolder = $("#editor-holder")[0];
             let previewContainer = $previewContainer[0];
             if (enabled) {
-                // Note: listening to "scroll" also catches text edits, which bubble a scroll
-                // event up from the hidden text area. This means
-                // we auto-hide on text edit, which is probably actually a good thing.
                 editorHolder.addEventListener("mousemove", handleMouseMove, true);
-                editorHolder.addEventListener("scroll", hidePreview, true);
+                editorHolder.addEventListener("scroll", handleEditorScroll, true);
                 editorHolder.addEventListener("mouseout", mouseOut, true);
                 previewContainer.addEventListener("mouseover", _mouseEnteredPreviewContainer, true);
                 previewContainer.addEventListener("mouseout", _mouseExitedPreviewContainer, true);
@@ -762,7 +767,7 @@ define(function (require, exports, module) {
 
             } else {
                 editorHolder.removeEventListener("mousemove", handleMouseMove, true);
-                editorHolder.removeEventListener("scroll", hidePreview, true);
+                editorHolder.removeEventListener("scroll", handleEditorScroll, true);
                 editorHolder.removeEventListener("mouseout", mouseOut, true);
                 previewContainer.removeEventListener("mouseover", _mouseEnteredPreviewContainer, true);
                 previewContainer.removeEventListener("mouseout", _mouseExitedPreviewContainer, true);
