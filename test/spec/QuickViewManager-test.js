@@ -220,6 +220,14 @@ define(function (require, exports, module) {
                 QuickViewManager.hideQuickView();
             });
 
+            it("keeps the popover on input scroll but dismisses it on editor scroll", async function () {
+                await showPopoverAtPos(3, 12);
+                editor._codeMirror.getInputField().dispatchEvent(new testWindow.Event("scroll"));
+                expect(QuickViewManager.isQuickViewShown()).toBeTrue();
+                editor.getScrollerElement().dispatchEvent(new testWindow.Event("scroll"));
+                expect(QuickViewManager.isQuickViewShown()).toBeFalse();
+            });
+
             it("popover is dismissed on escape key press", async function () {
                 let $popover  = testWindow.$("#quick-view-container");
                 expect($popover.length).toEqual(1);

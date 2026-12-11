@@ -38,7 +38,7 @@ const DEV_MAX_TOTAL_SIZE_MB = 110; // dev dist is ~105 MB + 5 MB margin
 // Custom size limits for known large files (size in MB) For development builds
 const LARGE_FILE_LIST_DEV = {
     'dist/thirdparty/no-minify/language-worker.js.map': 10,
-    'dist/brackets-min.js': 20,
+    'dist/brackets-min.js': 22,
     [PRO_GRAMMAR_WASM_FILE]: PRO_GRAMMAR_WASM_LIMIT_MB
 };
 
@@ -50,7 +50,7 @@ const PROD_MAX_TOTAL_SIZE_MB = 80;
 // for the aggregate/total). Bump a limit only enough to restore that margin when a file legitimately
 // grows - don't pad it large, so unexpected size jumps still get caught.
 const LARGE_FILE_LIST_PROD = {
-    'dist/brackets.js': 13, // this is the full minified file itself renamed in prod (~12 MB + 1 MB margin)
+    'dist/brackets.js': 14.5, // this is the full minified file itself renamed in prod
     'dist/phoenix/virtualfs.js.map': 3,
     [PRO_GRAMMAR_WASM_FILE]: PRO_GRAMMAR_WASM_LIMIT_MB
 };

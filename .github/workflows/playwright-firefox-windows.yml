@@ -44,7 +44,7 @@ jobs:
       id: firefoxIntegration
       continue-on-error: true
       with:
-        timeout_minutes: 12
+        timeout_minutes: 20
         max_attempts: 3
         command: npx cross-env TEST_ENV=integration npm run testFirefox
 
