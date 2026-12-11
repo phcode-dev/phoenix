@@ -674,22 +674,12 @@ define(function (require, exports, module) {
 
         async function _waitForLivePreviewElementColor(elementID, color) {
             let result;
-            await awaitsFor(
-                async function isColorChanged() {
-                    const response = await LiveDevProtocol.evaluate(
-                        `window.getComputedStyle(document.getElementById('${elementID}')).color`);
-                    result = JSON.parse(response.result||"");
-                    return result === color;
-                },
-                async ()=>{
-                    const response = await LiveDevProtocol.evaluate(
-                        `window.getComputedStyle(document.getElementById('${elementID}')).color`);
-                    result = JSON.parse(response.result||"");
-                    return `element #${elementID} to color ${color} but was ${result}`;
-                },
-                5000,
-                50
-            );
+            const script = `window.getComputedStyle(document.getElementById('${elementID}')).color`;
+            await awaitsFor(async function () {
+                const response = await jsPromise(LiveDevProtocol.evaluate(script)).catch(() => null);
+                result = response?.result ? JSON.parse(response.result) : undefined;
+                return result === color;
+            }, () => `element #${elementID} to color ${color} but was ${result}`, 5000, 50);
         }
 
         async function _livePreviewCodeHintsHTML() {
@@ -760,6 +750,8 @@ define(function (require, exports, module) {
         }, 30000);
 
         async function _livePreviewCodeHintsCSS() {
+            await awaitsForDone(CommandManager.execute(Commands.FILE_CLOSE_ALL, { _forceClose: true }),
+                "closing all files before opening simple1.css");
             await awaitsForDone(SpecRunnerUtils.openProjectFiles(["inline-style.html"]),
                 "SpecRunnerUtils.openProjectFiles inline-style.html");
 
@@ -768,12 +760,11 @@ define(function (require, exports, module) {
             await awaitsFor(() => LiveDevMultiBrowser.status === LiveDevMultiBrowser.STATUS_ACTIVE,
                 "status active");
 
-            // Ensure we get a clean copy of simple1.css from disk, not a modified cached version
-            // from previous tests.
-            await awaitsForDone(CommandManager.execute(Commands.FILE_CLOSE_ALL, { _forceClose: true }),
-                "closing all files before opening simple1.css");
             await awaitsForDone(SpecRunnerUtils.openProjectFiles(["simple1.css"]),
                 "simple1.css");
+            const path = EditorManager.getActiveEditor().document.file.fullPath;
+            await awaitsFor(() => LiveDevMultiBrowser.getLivePreviewDetails().liveDocument?.isRelated?.(path),
+                "the preview to register its linked stylesheet", 5000);
             await _openCodeHints({ line: 3, ch: 8 }, ["antiquewhite"]);
 
             let editor = EditorManager.getActiveEditor();
@@ -1987,10 +1978,13 @@ define(function (require, exports, module) {
         }, 30000);
 
         async function _storeInRemotePreview(value) {
-            await forRemoteExec(`window.remoteSetterTest = "${value}"`);
-            await forRemoteExec(`window.remoteSetterTest`, (result) => {
-                return result === value;
-            });
+            const expected = JSON.stringify(value);
+            const script = `location.pathname.endsWith("/simple1.html") && document.readyState === "complete" && ` +
+                `(window.remoteSetterTest = ${expected})`;
+            await awaitsFor(async function () {
+                const response = await jsPromise(LiveDevProtocol.evaluate(script)).catch(() => null);
+                return response?.result === expected;
+            }, "the reload marker in simple1.html", 5000);
         }
 
 

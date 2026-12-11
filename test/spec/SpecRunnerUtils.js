@@ -795,6 +795,13 @@ define(function (require, exports, module) {
         if(!_testWindow.isBracketsTestWindowSetup) {
             _setupTestWindow();
         }
+        if (options?.focus && !_testWindow.document.hasFocus()) {
+            if (window.__TAURI__ && !document.hasFocus()) {
+                await window.__TAURI__.window.appWindow.setFocus();
+            }
+            _testWindow.focus();
+            await awaitsFor(() => _testWindow.document.hasFocus(), "keyboard focus in the test window", 5000);
+        }
         return _testWindow;
     }
     async function reloadWindow() {

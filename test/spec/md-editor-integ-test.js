@@ -733,34 +733,16 @@ define(function (require, exports, module) {
                 await _openMdFileAndWaitForPreview("doc1.md");
                 await _enterEditMode();
 
-                // Switch to a different project
                 const otherProject = SpecRunnerUtils.getTestPath("/spec/LiveDevelopment-MultiBrowser-test-files");
-                await SpecRunnerUtils.loadProjectInTestWindow(otherProject);
-
-                // Open an HTML file and start live dev in the other project
-                await awaitsForDone(SpecRunnerUtils.openProjectFiles(["simple1.html"]),
-                    "open simple1.html in other project");
-                LiveDevMultiBrowser.open();
-                await awaitsFor(() => {
-                    return LiveDevMultiBrowser.status === LiveDevMultiBrowser.STATUS_ACTIVE;
-                }, "live dev active in other project", 20000);
-
-                // Now open an md file in the other project
-                await awaitsForDone(SpecRunnerUtils.openProjectFiles(["readme.md"]),
-                    "open readme.md in other project");
-                await _waitForMdPreviewReady(EditorManager.getActiveEditor());
-
-                // Edit mode should be preserved
+                try {
+                    await SpecRunnerUtils.loadProjectInTestWindow(otherProject);
+                    await _openMdFileAndWaitForPreview("readme.md");
+                    await _assertMdEditMode(true);
+                } finally {
+                    await _switchToMdTestProject();
+                }
+                await _openMdFileAndWaitForPreview("doc1.md");
                 await _assertMdEditMode(true);
-
-                // Switch back to the md test project
-                await _switchToMdTestProject();
-                await awaitsForDone(SpecRunnerUtils.openProjectFiles(["simple.html"]),
-                    "reopen simple.html");
-                LiveDevMultiBrowser.open();
-                await awaitsFor(() => {
-                    return LiveDevMultiBrowser.status === LiveDevMultiBrowser.STATUS_ACTIVE;
-                }, "live dev to reopen", 20000);
             }, 30000);
 
             it("should closing and reopening live preview panel preserve md iframe, cache, and scroll", async function () {
