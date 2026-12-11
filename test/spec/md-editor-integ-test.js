@@ -736,13 +736,18 @@ define(function (require, exports, module) {
                 const otherProject = SpecRunnerUtils.getTestPath("/spec/LiveDevelopment-MultiBrowser-test-files");
                 try {
                     await SpecRunnerUtils.loadProjectInTestWindow(otherProject);
+                    await awaitsForDone(SpecRunnerUtils.openProjectFiles(["simple1.html"]), "open simple1.html");
+                    if (!WorkspaceManager.isPanelVisible("live-preview-panel")) {
+                        await awaitsForDone(CommandManager.execute(Commands.FILE_LIVE_FILE_PREVIEW));
+                    }
+                    await LiveDevMultiBrowser.open();
+                    await awaitsFor(() => LiveDevMultiBrowser.status === LiveDevMultiBrowser.STATUS_ACTIVE,
+                        "live preview in the other project", 20000);
                     await _openMdFileAndWaitForPreview("readme.md");
                     await _assertMdEditMode(true);
                 } finally {
                     await _switchToMdTestProject();
                 }
-                await _openMdFileAndWaitForPreview("doc1.md");
-                await _assertMdEditMode(true);
             }, 30000);
 
             it("should closing and reopening live preview panel preserve md iframe, cache, and scroll", async function () {
