@@ -1734,6 +1734,34 @@
     }
 }
 
+.CodeMirror span.typos-focus {
+    --typos-focus: @editor-underline-spelling;
+    border-radius: 2px;
+    background-color: var(--typos-focus) !important;
+    color: #121212 !important;
+    animation: typos-focus-flash 0.45s ease-out 2;
+
+    &.typos-focus-grammar {
+        --typos-focus: @editor-underline-info;
+    }
+}
+
+@keyframes typos-focus-flash {
+    from {
+        box-shadow: 0 0 0 0 var(--typos-focus);
+    }
+
+    to {
+        box-shadow: 0 0 0 9px transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .CodeMirror span.typos-focus {
+        animation: none;
+    }
+}
+
 .CodeMirror .inline-toast {
     font-family: @sansFontFamily;
 
