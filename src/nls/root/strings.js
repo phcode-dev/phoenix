@@ -2285,6 +2285,8 @@ define({
     "SPELL_GRAMMAR_TRUNCATED": "Result limit reached; more issues may exist.",
     "SPELL_GRAMMAR_PRO_MESSAGE": "To see suggestions for your typos and fix them in one click, upgrade to Phoenix Pro.",
     "SPELL_GRAMMAR_PRO_HINT": "Suggestions and one-click fixes come with Phoenix Pro.",
+    "SPELL_GRAMMAR_PRO_FIX_MESSAGE": "Subscribe to Phoenix Pro to get one-click fixes for your typos.",
+    "SPELL_GRAMMAR_PRO_FIX_HINT": "One-click fixes come with Phoenix Pro.",
     "SPELL_GRAMMAR_PRO_UNLOCK": "Unlock {0} suggestions",
     "SPELL_GRAMMAR_PRO_UNLOCK_ONE": "Unlock 1 suggestion",
     "SPELL_GRAMMAR_PRO_SIGN_IN": "Already have Phoenix Pro? Sign in",
