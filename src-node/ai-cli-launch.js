@@ -57,9 +57,10 @@ async function writeLaunchFiles(session, nodePath = process.execPath) {
     const serverConfig = {type: "stdio", command: nodePath,
         args: [ADAPTER, "--session-file", files.sessionFile], timeout: TOOL_TIMEOUT_MS};
     const settings = {hooks: {}};
+    // Codex 0.175+ rejects the Claude-only PostToolUseFailure hook at startup.
     const events = session.cli === "claude"
         ? ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop", "PostCompact"]
-        : ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop", "PostCompact"];
+        : ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "PostCompact"];
     const args = [];
     const env = {};
     if (session.cli === "claude") {
