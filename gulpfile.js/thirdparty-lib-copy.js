@@ -26,6 +26,7 @@ const path = require('path');
 
 // removed require('merge-stream') node module. it gives wired glob behavior and some files goes missing
 const rename = require("gulp-rename");
+const { copySpellGrammarLibs } = require("./thirdparty-spell-grammar");
 
 const copyOptions = {
     /**
@@ -275,7 +276,13 @@ let copyThirdPartyLibs = series(
         'addon-webgl.js', 'src/thirdparty/xterm'),
     renameFile.bind(renameFile, 'node_modules/@xterm/addon-webgl/lib/addon-webgl.js.map',
         'addon-webgl.js.map', 'src/thirdparty/xterm'),
-    copyLicence.bind(copyLicence, 'node_modules/@xterm/xterm/LICENSE', 'xterm')
+    copyLicence.bind(copyLicence, 'node_modules/@xterm/xterm/LICENSE', 'xterm'),
+    // spell and grammar checking: harper.js, cspell and franc bundled for the browser, with the cspell dictionaries.
+    // franc's npm package has no licence file, so franc.markdown was copied in once from its GitHub release.
+    copySpellGrammarLibs,
+    copyLicence.bind(copyLicence, 'node_modules/harper.js/LICENSE', 'harper'),
+    copyLicence.bind(copyLicence, 'node_modules/cspell-dictionary/LICENSE', 'cspell'),
+    copyLicence.bind(copyLicence, 'node_modules/fflate/LICENSE', 'fflate')
     // vtsls language server (bundled in src-node is not installed in pipline tests as the destop app building
     // does it for desktop LSP). we ran it once and copied the license here.
     // copyLicence.bind(copyLicence, 'src-node/node_modules/@vtsls/language-server/LICENSE', 'vtsls'),

@@ -106,11 +106,6 @@ function _cleanPhoenixProGitFolder() {
     });
 }
 
-// phoenix-pro folders that stay as files in the release build. `thirdparty` holds vendored libraries that are
-// loaded on demand at runtime (wasm binaries, dictionaries, worker bundles) and so cannot be inlined into
-// brackets-min.js like the rest of phoenix-pro.
-const PHOENIX_PRO_FOLDERS_KEPT_IN_DIST = ['thirdparty'];
-
 function _deletePhoenixProSourceFolder() {
     return new Promise((resolve) => {
         const phoenixProFolders = [
@@ -125,11 +120,7 @@ function _deletePhoenixProSourceFolder() {
 
         for (const folder of phoenixProFolders) {
             if (fs.existsSync(folder)) {
-                for (const entry of fs.readdirSync(folder)) {
-                    if (!PHOENIX_PRO_FOLDERS_KEPT_IN_DIST.includes(entry)) {
-                        fs.rmSync(path.join(folder, entry), { recursive: true, force: true });
-                    }
-                }
+                fs.rmSync(folder, { recursive: true, force: true });
             }
         }
         resolve();
@@ -482,9 +473,9 @@ const EXCLUDE_PATTERNS_FROM_CACHE = [
     /src\/nls\/.*expertTranslations\.json$/,
     /src\/nls\/.*lastTranslated\.json$/,
     new RegExp("extensions/registry/registry\\.json$"),
-    // Loaded only for Pro users when the feature needing them is first used. Precaching them would make
-    // every user download them.
-    new RegExp("extensionsIntegrated/phoenix-pro/thirdparty/")
+    // The spell and grammar checking libraries load only when that feature is first used. Precaching them
+    // would make every user download them.
+    new RegExp("thirdparty/(harper|cspell|franc)/")
 ];
 
 function _isCacheableFile(path) {
@@ -577,9 +568,8 @@ function listAllJsFilesRecursively(dirPath) {
 
         // Check if the file is a directory.
         if (fs.statSync(filePath).isDirectory()) {
-            // Skip unit-tests and vendored thirdparty folders in phoenix-pro - they should not be concatenated
-            // or minified
-            if (filePath.includes('phoenix-pro') && (file === 'unit-tests' || file === 'thirdparty')) {
+            // Skip unit-tests folders in phoenix-pro - they should not be concatenated or minified
+            if (filePath.includes('phoenix-pro') && file === 'unit-tests') {
                 return;
             }
             // Recursively list all JS files in the directory.
@@ -1123,12 +1113,10 @@ function _patchMinifiedCSSInDistIndex() {
 
 const createDistTest = series(copyDistToDistTestFolder, copyTestToDistTestFolder, copyIndexToDistTestFolder);
 
-exports.build = series(optionalBuild.clonePhoenixProRepo, optionalBuild.generateProBuildInfo,
-    optionalBuild.downloadProThirdPartyLibs, copyThirdPartyLibs.copyAll, makeLoggerConfig, generateProLoaderFiles, zipDefaultProjectFiles, zipSampleProjectFiles,
+exports.build = series(optionalBuild.clonePhoenixProRepo, optionalBuild.generateProBuildInfo, copyThirdPartyLibs.copyAll, makeLoggerConfig, generateProLoaderFiles, zipDefaultProjectFiles, zipSampleProjectFiles,
     makeBracketsConcatJS, makeBracketsConcatJSWithMinifiedBrowserScripts, _compileLessSrc, _cleanReleaseBuildArtefactsInSrc, // these are here only as sanity check so as to catch release build minify fails not too late
     createSrcCacheManifest, validatePackageVersions);
-exports.buildDebug = series(optionalBuild.clonePhoenixProRepo, optionalBuild.generateProBuildInfo,
-    optionalBuild.downloadProThirdPartyLibs, copyThirdPartyLibs.copyAllDebug, makeLoggerConfig, generateProLoaderFiles, zipDefaultProjectFiles,
+exports.buildDebug = series(optionalBuild.clonePhoenixProRepo, optionalBuild.generateProBuildInfo, copyThirdPartyLibs.copyAllDebug, makeLoggerConfig, generateProLoaderFiles, zipDefaultProjectFiles,
     makeBracketsConcatJS, makeBracketsConcatJSWithMinifiedBrowserScripts, _compileLessSrc, _cleanReleaseBuildArtefactsInSrc, // these are here only as sanity check so as to catch release build minify fails not too late
     zipSampleProjectFiles, createSrcCacheManifest);
 exports.clean = series(cleanDist);
