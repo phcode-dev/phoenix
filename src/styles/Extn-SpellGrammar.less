@@ -873,7 +873,8 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .typos-row-fix-all.typos-pro-locked i {
+    .typos-row-fix-all.typos-pro-locked i,
+    .typos-row-fix-all .typos-pro-crown {
         color: var(--typos-pro-crown);
         font-size: 10px;
     }
@@ -1784,12 +1785,13 @@
     padding-right: 8px;
     white-space: nowrap;
 
-    &:has(.typos-message-undo) {
+    &:has(.typos-message-undo, .typos-message-action) {
         padding-right: 0;
     }
 }
 
-.typos-message-undo {
+.typos-message-undo,
+.typos-message-action {
     height: 26px;
     margin: 0;
     padding: 0 11px;
@@ -1805,6 +1807,37 @@
 
     &:hover {
         background-color: rgba(255, 255, 255, 0.22);
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        box-shadow: 0 0 0 2px #9fd2ff;
+    }
+}
+
+.typos-message-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0 0 0 -8px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.14);
+        color: #fff;
     }
 
     &:focus {
@@ -2062,7 +2095,8 @@
         stroke-linejoin: round;
     }
 
-    .typos-unlock i {
+    .typos-unlock i,
+    .typos-pro-crown {
         color: @typos-pro;
         font-size: 11px;
     }
