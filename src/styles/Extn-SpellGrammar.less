@@ -1737,12 +1737,43 @@
 
 .CodeMirror span.typos-focus {
     --typos-focus: @editor-underline-spelling;
-    border-radius: 2px;
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
     background-color: var(--typos-focus) !important;
     color: #121212 !important;
-    animation: typos-focus-flash 0.45s ease-out 2;
 
     &.typos-focus-grammar {
+        --typos-focus: @editor-underline-info;
+    }
+
+    &.quick-view-highlight {
+        background-color: var(--typos-focus) !important;
+    }
+
+    &.typos-focus-start {
+        border-top-left-radius: 2px;
+        border-bottom-left-radius: 2px;
+    }
+
+    &.typos-focus-end {
+        border-top-right-radius: 2px;
+        border-bottom-right-radius: 2px;
+    }
+}
+
+.CodeMirror.typos-picked .CodeMirror-selected {
+    background: transparent !important;
+}
+
+.CodeMirror .typos-focus-ring {
+    --typos-focus: @editor-underline-spelling;
+    position: absolute;
+    z-index: 1;
+    border-radius: 2px;
+    pointer-events: none;
+    animation: typos-focus-flash 0.45s ease-out 2;
+
+    &.typos-focus-ring-grammar {
         --typos-focus: @editor-underline-info;
     }
 }
@@ -1754,12 +1785,6 @@
 
     to {
         box-shadow: 0 0 0 9px transparent;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .CodeMirror span.typos-focus {
-        animation: none;
     }
 }
 
