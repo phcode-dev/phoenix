@@ -378,7 +378,7 @@ Opens the corrections for the previous writing hint in the current file.
 <a name="VIEW_TYPOS_SETTINGS"></a>
 
 ## VIEW\_TYPOS\_SETTINGS
-Opens the Typos panel on its dictionary and settings.
+Opens the Typos settings window.
 
 **Kind**: global variable  
 <a name="SHOW_CODE_HINTS"></a>
