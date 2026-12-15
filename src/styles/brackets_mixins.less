@@ -142,14 +142,16 @@
     animation: @name @duration @ease @delay @iteration-count;
 }
 
-.editor-wavy-underline(@color) {
+.editor-wavy-underline(@color; @tile: 240px) {
     @stroke: escape("@{color}");
     @zigzag: "l3-2.4 3 2.4";
     @zigzags: "@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}@{zigzag}";
     @path: "M0 2.8@{zigzags}@{zigzags}@{zigzags}@{zigzags}@{zigzags}";
     @line: "<path d='@{path}' fill='none' stroke='@{stroke}' stroke-width='@{editor-wave-thickness}'/>";
-    @wave: "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='3' viewBox='0 0 240 3'>@{line}</svg>";
+    @size: "width='240' height='3' viewBox='0 0 240 3' preserveAspectRatio='none'";
+    @wave: "<svg xmlns='http://www.w3.org/2000/svg' @{size}>@{line}</svg>";
     background: url("data:image/svg+xml,@{wave}") repeat-x left bottom;
+    background-size: @tile 3px;
 }
 
 .editor-dotted-underline(@color) {
