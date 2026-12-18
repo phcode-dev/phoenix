@@ -310,7 +310,7 @@ the wrapped DOM node that contains views
 Return value from reorderItem when the Item was not found
 
 **Kind**: instance constant of [<code>Pane</code>](#module_view/Pane..Pane)  
-**See**: [Pane#reorderItem](Pane#reorderItem)  
+**See**: [Pane#reorderItem](#module_view/Pane..Pane+reorderItem)  
 <a name="module_view/Pane..Pane+ITEM_FOUND_NO_SORT"></a>
 
 #### pane.ITEM\_FOUND\_NO\_SORT
@@ -318,7 +318,7 @@ Return value from reorderItem when the Item was found at its natural index
 and the workingset does not need to be resorted
 
 **Kind**: instance constant of [<code>Pane</code>](#module_view/Pane..Pane)  
-**See**: [Pane#reorderItem](Pane#reorderItem)  
+**See**: [Pane#reorderItem](#module_view/Pane..Pane+reorderItem)  
 <a name="module_view/Pane..Pane+ITEM_FOUND_NEEDS_SORT"></a>
 
 #### pane.ITEM\_FOUND\_NEEDS\_SORT
@@ -326,7 +326,7 @@ Return value from reorderItem when the Item was found and reindexed
 and the workingset needs to be resorted
 
 **Kind**: instance constant of [<code>Pane</code>](#module_view/Pane..Pane)  
-**See**: [Pane#reorderItem](Pane#reorderItem)  
+**See**: [Pane#reorderItem](#module_view/Pane..Pane+reorderItem)  
 <a name="module_view/Pane..Pane+getTemporaryViewFile"></a>
 
 #### pane.getTemporaryViewFile() ⇒ <code>File</code>

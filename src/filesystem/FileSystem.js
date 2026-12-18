@@ -108,17 +108,17 @@ define(function (require, exports, module) {
     const MAX_DEDUPE_NUMBER = 1000; // Eg: folder (copy 1000)
 
     /**
-     * Typical signature of a file protocol adapter.
-     * @typedef {Object} FileProtocol~Adapter
-     * @property {Number} priority - Indicates the priority.
-     * @property {Object} fileImpl - Handle for the custom file implementation prototype.
-     * @property {function} canRead - To check if this impl can read a file for a given path.
+     * Describes how to open files for a protocol.
+     * @typedef {Object} FileProtocolAdapter
+     * @property {number} [priority=0] - Higher priorities are tried first.
+     * @property {function} fileImpl - Constructor for the file implementation.
+     * @property {function} canRead - Returns true if the adapter can read the given path.
      */
 
     /**
-     * FileSystem hook to register file protocol adapter
-     * @param {string} protocol ex: "https:"|"http:"|"ftp:"|"file:"
-     * @param {...FileProtocol~Adapter} adapter wrapper over file implementation
+     * Registers one file adapter for a protocol.
+     * @param {string} protocol Protocol including the colon, for example "https:".
+     * @param {FileProtocolAdapter} adapter Adapter to try for this protocol.
      */
     function registerProtocolAdapter(protocol, adapter) {
         var adapters;

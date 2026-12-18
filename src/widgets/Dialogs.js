@@ -647,7 +647,7 @@ define(function (require, exports, module) {
 
     /**
      * Ensures that all anchor tags with a URL have a tooltip showing the same URL
-     * @param {!jQueryObject|Dialog} elementOrDialog  Dialog intance, or root of other DOM tree to add tooltips to
+     * @param {!jQueryObject|Dialog} elementOrDialog Dialog instance or root element whose links need tooltips.
      */
     function addLinkTooltips(elementOrDialog) {
         let $element;

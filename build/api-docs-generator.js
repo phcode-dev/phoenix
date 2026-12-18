@@ -214,7 +214,16 @@ async function generateMarkdown(file, relativePath) {
     let lastErr;
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            markdownContent = await jsdoc2md.render({ source: modifiedContent });
+            const symbols = await jsdoc2md.getTemplateData({ source: modifiedContent });
+            // JSDoc splits a private class and its constructor into separate entries.
+            // The constructor lacks the private flag, so it can attract links even
+            // though the class has no public section in the rendered page.
+            const privateClasses = new Set(symbols
+                .filter(symbol => symbol.kind === 'class' && symbol.access === 'private')
+                .map(symbol => symbol.longname));
+            const data = symbols.filter(symbol => symbol.access !== 'private' &&
+                !(symbol.kind === 'constructor' && privateClasses.has(symbol.memberof)));
+            markdownContent = await jsdoc2md.render({ data });
             lastErr = undefined;
             break;
         } catch (err) {
