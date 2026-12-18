@@ -25,7 +25,7 @@
         "@modelcontextprotocol/sdk": "^1.29.0",
         "@phcode/fs": "^4.0.2",
         "@vtsls/language-server": "0.3.0",
-        "cross-spawn": "^7.0.6",
+        "cross-spawn": "^7.1.0",
         "lmdb": "^3.5.1",
         "mime-types": "^2.1.35",
         "node-pty": "^1.1.0",
