@@ -177,15 +177,15 @@ Sets the prefix and suffix to use for blocks comments in this language or prints
 <a name="Language+getLanguageForMode"></a>
 
 ### language.getLanguageForMode(mode) ⇒ [<code>Language</code>](#Language)
-Returns either a language associated with the mode or the fallback language.
-Used to disambiguate modes used by multiple languages.
+Resolves a CodeMirror mode when several languages share it.
 
 **Kind**: instance method of [<code>Language</code>](#Language)  
-**Returns**: [<code>Language</code>](#Language) - This language if it uses the mode, or whatever [#_getLanguageForMode](#_getLanguageForMode) returns  
+**Returns**: [<code>Language</code>](#Language) - This language if its mode matches. Otherwise, the first match
+    in the local or global mode map, or the fallback language if neither has a match.  
 
 | Param | Type | Description |
 | --- | --- | --- |
-| mode | <code>string</code> | The mode to associate the language with |
+| mode | <code>string</code> | CodeMirror mode to look up. |
 
 <a name="Language+isFallbackLanguage"></a>
 

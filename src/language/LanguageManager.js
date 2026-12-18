@@ -859,10 +859,10 @@ define(function (require, exports, module) {
     };
 
     /**
-     * Returns either a language associated with the mode or the fallback language.
-     * Used to disambiguate modes used by multiple languages.
-     * @param {!string} mode The mode to associate the language with
-     * @return {Language} This language if it uses the mode, or whatever {@link #_getLanguageForMode} returns
+     * Resolves a CodeMirror mode when several languages share it.
+     * @param {!string} mode CodeMirror mode to look up.
+     * @return {Language} This language if its mode matches. Otherwise, the first match
+     *     in the local or global mode map, or the fallback language if neither has a match.
      */
     Language.prototype.getLanguageForMode = function (mode) {
         if (mode === this._mode) {

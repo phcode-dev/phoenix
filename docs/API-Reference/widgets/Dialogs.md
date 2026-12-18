@@ -59,7 +59,7 @@ Left-aligned button class name
 **Kind**: global constant  
 <a name="showModalDialogUsingTemplate"></a>
 
-## showModalDialogUsingTemplate(template, [autoDismiss], [closeToElement]) ⇒ [<code>Dialog</code>](#new_Dialog_new)
+## showModalDialogUsingTemplate(template, [autoDismiss], [closeToElement]) ⇒ <code>Dialog</code>
 Creates a new modal dialog from a given template.
 The template can either be a string or a jQuery object representing a DOM node that is *not* in the current DOM.
 
@@ -73,7 +73,7 @@ The template can either be a string or a jQuery object representing a DOM node t
 
 <a name="showModalDialog"></a>
 
-## showModalDialog(dlgClass, [title], [message], buttons, [autoDismiss]) ⇒ [<code>Dialog</code>](#new_Dialog_new)
+## showModalDialog(dlgClass, [title], [message], buttons, [autoDismiss]) ⇒ <code>Dialog</code>
 Creates a new general purpose modal dialog using the default template and the template variables given
 as parameters as described.
 
@@ -89,11 +89,11 @@ as parameters as described.
 
 <a name="showConfirmDialog"></a>
 
-## showConfirmDialog(title, message, [autoDismiss]) ⇒ [<code>Dialog</code>](#new_Dialog_new)
+## showConfirmDialog(title, message, [autoDismiss]) ⇒ <code>Dialog</code>
 Display a confirmation dialog with `OK` and `CANCEL` button
 
 **Kind**: global function  
-**Returns**: [<code>Dialog</code>](#new_Dialog_new) - the created dialog instance  
+**Returns**: <code>Dialog</code> - the created dialog instance  
 
 | Param | Type | Description |
 | --- | --- | --- |
@@ -103,11 +103,11 @@ Display a confirmation dialog with `OK` and `CANCEL` button
 
 <a name="showInfoDialog"></a>
 
-## showInfoDialog(title, message, [autoDismiss]) ⇒ [<code>Dialog</code>](#new_Dialog_new)
+## showInfoDialog(title, message, [autoDismiss]) ⇒ <code>Dialog</code>
 Display information dialog
 
 **Kind**: global function  
-**Returns**: [<code>Dialog</code>](#new_Dialog_new) - the created dialog instance  
+**Returns**: <code>Dialog</code> - the created dialog instance  
 
 | Param | Type | Description |
 | --- | --- | --- |
@@ -117,11 +117,11 @@ Display information dialog
 
 <a name="showErrorDialog"></a>
 
-## showErrorDialog(title, message, [autoDismiss]) ⇒ [<code>Dialog</code>](#new_Dialog_new)
+## showErrorDialog(title, message, [autoDismiss]) ⇒ <code>Dialog</code>
 Display error dialog
 
 **Kind**: global function  
-**Returns**: [<code>Dialog</code>](#new_Dialog_new) - the created dialog instance  
+**Returns**: <code>Dialog</code> - the created dialog instance  
 
 | Param | Type | Description |
 | --- | --- | --- |
@@ -151,5 +151,5 @@ Ensures that all anchor tags with a URL have a tooltip showing the same URL
 
 | Param | Type | Description |
 | --- | --- | --- |
-| elementOrDialog | <code>jQueryObject</code> \| [<code>Dialog</code>](#new_Dialog_new) | Dialog intance, or root of other DOM tree to add tooltips to |
+| elementOrDialog | <code>jQueryObject</code> \| <code>Dialog</code> | Dialog instance or root element whose links need tooltips. |
 
