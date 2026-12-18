@@ -2203,8 +2203,6 @@ define({
     "SPELL_GRAMMAR_CHANGED_TO": "Changed {0} places to “{1}”",
     "SPELL_GRAMMAR_CHANGED_SOME": "Changed {0} of {1} places",
     "SPELL_GRAMMAR_PLACES": "{0} places in this file",
-    "SPELL_GRAMMAR_MORE_LINES": "{0} more lines",
-    "SPELL_GRAMMAR_ONE_MORE_LINE": "1 more line",
     "SPELL_GRAMMAR_WORDS_COUNT": "{0} words",
     "SPELL_GRAMMAR_ONE_WORD": "1 word",
     "SPELL_GRAMMAR_ISSUES_COUNT": "{0} issues",
