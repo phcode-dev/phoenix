@@ -2363,7 +2363,6 @@ define({
     "SPELL_GRAMMAR_CHECK_AS": "Check spelling as",
     "SPELL_GRAMMAR_ENGLISH_HINT": "The English Typos checks spelling and grammar in. Click to change it.",
     "SPELL_GRAMMAR_ENGLISH_FROM_LOCALE": "Picked from your system language",
-    "DESCRIPTION_SPELL_GRAMMAR_WORDS": "Words that Typos never flags as misspelled, in any project. Letter case is ignored.",
     "DESCRIPTION_SPELL_GRAMMAR_DISABLED_RULES": "Grammar rules that Typos does not check, by rule name, for example \"OxfordComma\".",
     "DESCRIPTION_SPELL_GRAMMAR_CHECK": "true to let Typos check spelling and grammar in text, Markdown and the comments and strings of code, false to turn the checker off completely. Its suggestions and fixes need Phoenix Pro.",
     "DESCRIPTION_SPELL_GRAMMAR_CHECK_COMMENTS": "true to check spelling and grammar in the comments of code, doc comments and Python docstrings included, false to leave them alone. Set it in a project's .phcode.json to choose for that project only.",
