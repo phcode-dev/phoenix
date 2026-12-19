@@ -7253,13 +7253,26 @@
     mask: url("images/ai-sparkles.svg") center / contain no-repeat;
 }
 
+#selection-view-container:has(.ai-selection-actions) {
+    padding: 4px;
+    border: 0.5px solid fade(#000, 16%);
+    border-radius: 8px;
+    background: #f7f7f7;
+    box-shadow: 0 4px 14px fade(#000, 18%);
+
+    .dark & {
+        border-color: fade(#fff, 14%);
+        background: #2b2b2d;
+        box-shadow: 0 4px 14px fade(#000, 40%);
+    }
+}
+
 .ai-selection-actions {
     display: inline-flex;
     align-items: center;
     vertical-align: middle;
-    margin: -4px;
-    gap: 3px;
-    color: @bc-text;
+    gap: 2px;
+    color: fade(#000, 85%);
 
     button {
         appearance: none;
@@ -7267,33 +7280,47 @@
         align-items: center;
         justify-content: center;
         box-sizing: border-box;
-        height: 28px;
-        padding: 4px 8px;
+        height: 22px;
+        padding: 0 10px 0 8px;
         border: 0;
-        border-radius: 3px;
+        border-radius: 5px;
         background: transparent;
         color: inherit;
-        font-family: @sansFontFamily;
-        font-size: @label-font-size;
-        line-height: 20px;
+        font-family: @typos-system-font;
+        font-size: 13px;
+        line-height: 22px;
         white-space: nowrap;
         cursor: pointer;
 
-        &:hover { background: fade(@bc-text, 8%); }
-        &:active, &[aria-expanded="true"] { background: fade(@bc-text, 14%); }
+        &:hover,
+        &:active,
+        &[aria-expanded="true"] {
+            background: #0a64d8;
+            color: #fff;
+        }
+
         &:focus-visible {
             outline: 1px solid @bc-primary-btn-border;
             outline-offset: -1px;
         }
     }
 
-    .ai-selection-ask { gap: 6px; }
+    .ai-selection-ask {
+        gap: 6px;
+    }
+
+    .ai-sparkles-icon {
+        display: block;
+        width: 15px;
+        height: 15px;
+    }
 
     .dark & {
-        color: @dark-bc-text;
-        button:hover { background: fade(@dark-bc-text, 8%); }
-        button:active, button[aria-expanded="true"] { background: fade(@dark-bc-text, 14%); }
-        button:focus-visible { outline-color: @dark-bc-text-link; }
+        color: fade(#fff, 85%);
+
+        button:focus-visible {
+            outline-color: @dark-bc-text-link;
+        }
     }
 }
 
