@@ -64,7 +64,12 @@ define(function (require, exports, module) {
             await awaitsFor(() => !frame.contentDocument.getElementById("viewer-content").isContentEditable, "reader mode");
         });
         afterEach(async function () {
-            if (frame) { frame.contentWindow.getSelection().removeAllRanges(); }
+            if (frame) {
+                frame.style.width = "";
+                frame.style.minWidth = "";
+                frame.contentWindow.getSelection().removeAllRanges();
+                await enterReaderModeAndWaitForRerender();
+            }
             await win.brackets.test.CommandManager.execute(commands.FILE_CLOSE_ALL, {_forceClose: true});
             // An empty working set retains the last preview; switch away to detach its document before reopening it.
             await SpecRunnerUtils.openProjectFiles(["simple.html"]);
@@ -76,9 +81,7 @@ define(function (require, exports, module) {
             await SpecRunnerUtils.closeTestWindow();
         });
 
-        /** Select literal rendered text, then click the real selection-toolbar action. */
-        async function attach(selector, text, start = 0, end = text.length, occurrence = 0) {
-            const previousCount = received.length;
+        async function select(selector, text, start = 0, end = text.length, occurrence = 0) {
             const doc = frame.contentDocument;
             const element = doc.querySelectorAll("#viewer-content " + selector)[occurrence];
             // File switches and large re-renders queue scroll restoration. A real user selects
@@ -97,9 +100,59 @@ define(function (require, exports, module) {
             selection.removeAllRanges(); selection.addRange(range);
             doc.dispatchEvent(new win.Event("selectionchange"));
             await awaitsFor(() => doc.getElementById("format-bar").classList.contains("visible"), "selection bar visible");
-            doc.getElementById("fb-ask-ai").click();
+        }
+        /** Select literal rendered text, then click the real selection-toolbar action. */
+        async function attach(selector, text, start, end, occurrence) {
+            const previousCount = received.length;
+            await select(selector, text, start, end, occurrence);
+            frame.contentDocument.getElementById("fb-ask-ai").click();
             await awaitsFor(() => received.length === previousCount + 1, "selection attached");
             return received[previousCount].markdownSelection;
+        }
+        async function enterEditMode() {
+            frame.contentWindow.__setEditModeForTest(true);
+            await awaitsFor(() => frame.contentDocument.getElementById("viewer-content").isContentEditable,
+                "edit mode");
+        }
+        async function enterReaderModeAndWaitForRerender() {
+            const view = frame.contentWindow;
+            if (!view.document.getElementById("viewer-content").isContentEditable) { return; }
+            let rendered = false;
+            const onMessage = event => {
+                rendered = rendered || (event.data && event.data.type === "MDVIEWR_RERENDER_CONTENT");
+            };
+            view.addEventListener("message", onMessage);
+            try {
+                view.__setEditModeForTest(false);
+                await awaitsFor(() => rendered, "Reader mode re-render");
+            } finally {
+                view.removeEventListener("message", onMessage);
+            }
+        }
+        async function setPreviewWidth(width) {
+            frame.style.width = width + "px";
+            frame.style.minWidth = width + "px";
+            await awaitsFor(() => frame.contentWindow.innerWidth === width, "preview resized to " + width);
+        }
+        function visibleToolbarButtons() {
+            return Array.from(frame.contentDocument.querySelectorAll("#format-bar .format-bar-buttons button"))
+                .filter(button => button.offsetParent).map(button => button.id);
+        }
+        function expectInsidePreview(element) {
+            const rect = element.getBoundingClientRect();
+            expect(rect.left).toBeGreaterThanOrEqual(0);
+            expect(rect.top).toBeGreaterThanOrEqual(0);
+            expect(rect.right).toBeLessThanOrEqual(frame.contentWindow.innerWidth);
+            expect(rect.bottom).toBeLessThanOrEqual(frame.contentWindow.innerHeight);
+        }
+        function mousedownKeepsSelection(id) {
+            const event = new frame.contentWindow.MouseEvent("mousedown", {bubbles: true, cancelable: true});
+            frame.contentDocument.getElementById(id).dispatchEvent(event);
+            return event.defaultPrevented;
+        }
+        function keydown(key) {
+            frame.contentDocument.activeElement.dispatchEvent(
+                new frame.contentWindow.KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
         }
         it("offers only Ask AI in Reader mode and preserves a partial bold selection", async function () {
             const selection = await attach("strong", "bold words", 2, 8);
@@ -146,6 +199,166 @@ define(function (require, exports, module) {
             await awaitsFor(() => frame.contentDocument.getElementById("viewer-content").isContentEditable, "edit mode");
             await attach("strong", "bold words");
             expect(frame.contentDocument.querySelectorAll("#format-bar .format-btn").length).toBe(6);
+        });
+        it("fits the selection toolbar to the preview width and refits it on resize", async function () {
+            await enterEditMode();
+            const doc = frame.contentDocument;
+            const bar = doc.getElementById("format-bar");
+            const askAI = () => doc.getElementById("fb-ask-ai");
+            const label = () => askAI().querySelector(".format-ask-ai-label");
+            const allTools = ["fb-bold", "fb-italic", "fb-strike", "fb-underline", "fb-code", "fb-link", "fb-ask-ai"];
+            doc.getElementById("app-viewer").scrollTop = 0;
+            await setPreviewWidth(600);
+            await select('p[data-source-line="7"]', "Repeated wording");
+            expect(bar.classList.contains("compact")).toBe(false);
+            expect(label().offsetParent).not.toBe(null);
+            expect(visibleToolbarButtons()).toEqual(allTools);
+            expectInsidePreview(bar);
+
+            await setPreviewWidth(265);
+            await awaitsFor(() => bar.classList.contains("compact"), "Ask AI shrunk to its icon");
+            expect(bar.classList.contains("folded")).toBe(false);
+            expect(label().offsetParent).toBe(null);
+            expect(label().textContent).toBeTruthy();
+            expect(askAI().getAttribute("aria-label")).toBe(label().textContent);
+            expect(askAI().getAttribute("data-tooltip")).toBe(label().textContent);
+            expect(visibleToolbarButtons()).toEqual(allTools);
+            expectInsidePreview(bar);
+
+            await setPreviewWidth(200);
+            await awaitsFor(() => bar.classList.contains("folded"), "rarer tools folded into the more menu");
+            expect(visibleToolbarButtons()).toEqual(["fb-bold", "fb-italic", "fb-link", "fb-more", "fb-ask-ai"]);
+            expectInsidePreview(bar);
+
+            await setPreviewWidth(600);
+            await awaitsFor(() => !bar.classList.contains("compact"), "whole toolbar restored");
+            expect(visibleToolbarButtons()).toEqual(allTools);
+            expect(bar.classList.contains("visible")).toBe(true);
+        });
+        it("applies a folded format from the more menu and keeps the selection", async function () {
+            await enterEditMode();
+            await setPreviewWidth(200);
+            await select('p[data-source-line="7"]', "Repeated wording", 0, 8);
+            const doc = frame.contentDocument;
+            const menu = doc.getElementById("fb-more-menu");
+            expect(mousedownKeepsSelection("fb-more")).toBe(true);
+            expect(menu.classList.contains("open")).toBe(true);
+            expect(doc.getElementById("fb-more").getAttribute("aria-expanded")).toBe("true");
+            expect(Array.from(menu.children).map(item => item.id)).toEqual(["fb-strike", "fb-underline", "fb-code"]);
+            for (const item of menu.children) {
+                expect(item.getAttribute("role")).toBe("menuitemcheckbox");
+                expect(item.textContent).toBe(item.getAttribute("data-tooltip"));
+            }
+            expectInsidePreview(menu);
+            expect(mousedownKeepsSelection("fb-strike")).toBe(true);
+            expect(menu.classList.contains("open")).toBe(false);
+            await awaitsFor(() => editor.document.getText().includes("~~Repeated~~ wording"),
+                "strikethrough in the source");
+            await awaitsFor(() => doc.getElementById("fb-strike").getAttribute("aria-checked") === "true",
+                "strikethrough checked in the menu");
+        });
+        it("drives the more menu from the keyboard and closes only the menu on Escape", async function () {
+            await enterEditMode();
+            await setPreviewWidth(200);
+            await select('p[data-source-line="7"]', "Repeated wording", 0, 8);
+            const doc = frame.contentDocument;
+            const menu = doc.getElementById("fb-more-menu");
+            let forwardedEscapes = 0;
+            const onMessage = event => {
+                if (event.data && event.data.eventName === "embeddedEscapeKeyPressed") { forwardedEscapes++; }
+            };
+            win.addEventListener("message", onMessage);
+            try {
+                doc.getElementById("fb-link").focus();
+                keydown("ArrowRight");
+                expect(doc.activeElement.id).toBe("fb-more");
+                keydown("Enter");
+                expect(menu.classList.contains("open")).toBe(true);
+                expect(doc.activeElement.id).toBe("fb-strike");
+                keydown("ArrowDown");
+                expect(doc.activeElement.id).toBe("fb-underline");
+                keydown("ArrowUp");
+                keydown("ArrowUp");
+                expect(doc.activeElement.id).toBe("fb-code");
+                keydown("Escape");
+                expect(menu.classList.contains("open")).toBe(false);
+                expect(doc.activeElement.id).toBe("fb-more");
+                expect(doc.getElementById("format-bar").classList.contains("visible")).toBe(true);
+                keydown("ArrowDown");
+                keydown("ArrowDown");
+                expect(doc.activeElement.id).toBe("fb-underline");
+                keydown(" ");
+                expect(menu.classList.contains("open")).toBe(false);
+                await awaitsFor(() => editor.document.getText().includes("<u>Repeated</u> wording"),
+                    "underline in the source");
+                keydown("Escape");
+                await awaitsFor(() => forwardedEscapes > 0, "Escape outside the menu forwarded to Phoenix");
+                expect(forwardedEscapes).toBe(1);
+            } finally {
+                win.removeEventListener("message", onMessage);
+            }
+        });
+        it("keeps the Ask AI label for code selections and has no more button in Reader mode", async function () {
+            await enterEditMode();
+            await setPreviewWidth(200);
+            const doc = frame.contentDocument;
+            const bar = doc.getElementById("format-bar");
+            await select("pre code", "another sample", 0, 7);
+            expect(bar.classList.contains("ai-code-selection")).toBe(true);
+            expect(bar.classList.contains("compact")).toBe(false);
+            expect(visibleToolbarButtons()).toEqual(["fb-ask-ai"]);
+            expectInsidePreview(bar);
+            await enterReaderModeAndWaitForRerender();
+            await select('p[data-source-line="7"]', "Repeated wording");
+            expect(doc.getElementById("fb-more")).toBe(null);
+            expect(bar.classList.contains("compact")).toBe(false);
+            expect(visibleToolbarButtons()).toEqual(["fb-ask-ai"]);
+            expectInsidePreview(bar);
+        });
+        it("shrinks the link input to fit a narrow preview", async function () {
+            await enterEditMode();
+            await setPreviewWidth(200);
+            await select('p[data-source-line="7"]', "Repeated wording", 0, 8);
+            const input = frame.contentDocument.getElementById("fb-link-url");
+            expect(mousedownKeepsSelection("fb-link")).toBe(true);
+            await awaitsFor(() => input.offsetParent !== null, "link input shown");
+            expect(input.getBoundingClientRect().width).toBeLessThan(200);
+            expectInsidePreview(frame.contentDocument.getElementById("format-bar"));
+        });
+        it("hides the selection toolbar while a toolbar dropdown or context menu is open", async function () {
+            await enterEditMode();
+            await setPreviewWidth(200);
+            const doc = frame.contentDocument;
+            const bar = doc.getElementById("format-bar");
+            const shown = () => bar.classList.contains("visible");
+            const mouse = (element, type) => element.dispatchEvent(new frame.contentWindow.MouseEvent(type,
+                {bubbles: true, cancelable: true, button: type === "contextmenu" ? 2 : 0, clientX: 40, clientY: 40}));
+            await select('p[data-source-line="7"]', "Repeated wording", 0, 8);
+            expect(mousedownKeepsSelection("fb-more")).toBe(true);
+            const trigger = doc.querySelector('.toolbar-dropdown[data-group="image"] .toolbar-dropdown-trigger');
+            mouse(trigger, "mousedown");
+            await awaitsFor(() => !shown(), "toolbar hidden while the dropdown is open");
+            expect(doc.getElementById("fb-more-menu").classList.contains("open")).toBe(false);
+            doc.dispatchEvent(new frame.contentWindow.Event("selectionchange"));
+            await new Promise(resolve => frame.contentWindow.requestAnimationFrame(resolve));
+            expect(shown()).toBe(false);
+            mouse(trigger, "mousedown");
+            await awaitsFor(shown, "toolbar back once the dropdown closes");
+
+            const paragraph = doc.querySelector('#viewer-content p[data-source-line="7"]');
+            mouse(paragraph, "contextmenu");
+            expect(doc.getElementById("context-menu").classList.contains("open")).toBe(true);
+            await awaitsFor(() => !shown(), "toolbar hidden while the context menu is open");
+            mouse(paragraph, "mousedown");
+            await awaitsFor(shown, "toolbar back once the context menu closes");
+
+            await select("td", "repeated", 0, 8, 1);
+            const cell = doc.querySelectorAll("#viewer-content td")[1];
+            mouse(cell, "contextmenu");
+            expect(doc.getElementById("table-context-menu").classList.contains("open")).toBe(true);
+            await awaitsFor(() => !shown(), "toolbar hidden while the table menu is open");
+            mouse(cell, "click");
+            expect(doc.getElementById("table-context-menu").classList.contains("open")).toBe(false);
         });
         it("restores the selected characters in the visible preview", async function () {
             const selection = await attach("strong", "bold words", 2, 8);
