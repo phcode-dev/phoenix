@@ -359,6 +359,44 @@ define(function (require, exports, module) {
             await _validateNavForFiles("test.css", "img/grabber_color-well.png", "test.js");
         }, 15000);
 
+        function _isSelection(editor, start, end) {
+            const selection = editor.getSelection();
+            return selection.start.line === start.line && selection.start.ch === start.ch &&
+                selection.end.line === end.line && selection.end.ch === end.ch;
+        }
+
+        it("Should go back to a cursor and a selection that edits above them moved", async function () {
+            await navigateResetStack();
+            await openFile("test.css");
+            const editor = brackets.test.EditorManager.getCurrentFullEditor();
+            editor.setCursorPos(80, 3);
+            editor.setSelection({line: 100, ch: 0}, {line: 100, ch: 4});
+            editor.setCursorPos(5, 0);
+            editor.document.replaceRange("\n\n\n\n\n", {line: 50, ch: 0});
+            await navigateBack();
+            await awaitsFor(() => _isSelection(editor, {line: 105, ch: 0}, {line: 105, ch: 4}),
+                "the selection to move down with its text");
+            await navigateBack();
+            await awaitsFor(() => _isSelection(editor, {line: 85, ch: 3}, {line: 85, ch: 3}),
+                "the cursor to move down with its text");
+        }, 15000);
+
+        it("Should go back to the latest places after more places than it keeps", async function () {
+            await navigateResetStack();
+            await openFile("test.css");
+            const editor = brackets.test.EditorManager.getCurrentFullEditor();
+            for (let line = 100; line < 160; line++) {
+                editor.setSelection({line: line, ch: 0}, {line: line, ch: 4});
+            }
+            editor.setCursorPos(5, 0);
+            await navigateBack();
+            await awaitsFor(() => _isSelection(editor, {line: 159, ch: 0}, {line: 159, ch: 4}),
+                "the last selection");
+            await navigateBack();
+            await awaitsFor(() => _isSelection(editor, {line: 158, ch: 0}, {line: 158, ch: 4}),
+                "the selection before it");
+        }, 15000);
+
         it("Should navigate back and forward even after all files closed", async function () {
             await navigateResetStack();
             await _validateNavForFiles("test.css", "test.html", "test.js");
