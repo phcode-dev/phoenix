@@ -171,6 +171,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  width: max-content;
   padding: var(--space-xs);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -182,6 +183,10 @@
   transform: translateY(4px);
   transition: opacity 150ms ease-out, transform 150ms ease-out;
   will-change: opacity, transform;
+}
+
+.format-bar.link-mode {
+  max-width: calc(100vw - 8px);
 }
 
 .format-bar-buttons {
@@ -217,7 +222,29 @@
     font: inherit;
 }
 
+.format-bar.compact .format-ask-ai-label {
+  display: none;
+}
+
+.format-bar:not(.compact) .format-ask-ai::after {
+  display: none;
+}
+
+.format-bar .format-more-btn {
+  display: none;
+  color: var(--color-text);
+}
+
+.format-bar.folded .format-more-btn {
+  display: inline-flex;
+}
+
+.format-bar .format-more-btn[aria-expanded="true"] {
+  background: var(--color-surface-hover);
+}
+
 .format-bar.ai-code-selection .format-btn,
+.format-bar.ai-code-selection .format-more-btn,
 .format-bar.ai-code-selection .toolbar-divider {
     display: none;
 }
@@ -228,15 +255,58 @@
   background: transparent;
 }
 
+.format-bar-slot {
+  display: contents;
+}
+
+.format-bar-menu {
+  position: absolute;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 8px);
+  padding: var(--space-xs);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.format-bar-menu.open {
+  display: flex;
+}
+
+.format-bar-menu .toolbar-btn {
+  justify-content: flex-start;
+  gap: var(--space-sm);
+  width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--font-size-sm);
+  text-align: start;
+}
+
+.format-bar-menu [data-tooltip]:hover::after {
+  display: none;
+}
+
+.format-bar-buttons .format-btn-label {
+  display: none;
+}
+
 /* Format bar link input */
 .format-bar-link-input {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
+  min-width: 0;
 }
 
 .format-bar-link-input input {
   width: 200px;
+  min-width: 0;
   padding: 2px var(--space-sm);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
