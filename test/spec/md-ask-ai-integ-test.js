@@ -81,13 +81,11 @@ define(function (require, exports, module) {
             await SpecRunnerUtils.closeTestWindow();
         });
 
+        /** Select literal rendered text and wait for the selection toolbar to open next to it. */
         async function select(selector, text, start = 0, end = text.length, occurrence = 0) {
             const doc = frame.contentDocument;
+            const view = frame.contentWindow;
             const element = doc.querySelectorAll("#viewer-content " + selector)[occurrence];
-            // File switches and large re-renders queue scroll restoration. A real user selects
-            // after that layout; otherwise its late scroll dismisses the freshly opened toolbar.
-            element.scrollIntoView({block: "nearest"});
-            await new Promise(resolve => frame.contentWindow.requestAnimationFrame(resolve));
             const walker = doc.createTreeWalker(element, win.NodeFilter.SHOW_TEXT);
             let node;
             while ((node = walker.nextNode())) { if (node.data.includes(text)) { break; } }
@@ -96,10 +94,40 @@ define(function (require, exports, module) {
             const offset = node.data.indexOf(text);
             range.setStart(node, offset + start);
             range.setEnd(node, offset + end);
-            const selection = frame.contentWindow.getSelection();
-            selection.removeAllRanges(); selection.addRange(range);
-            doc.dispatchEvent(new win.Event("selectionchange"));
-            await awaitsFor(() => doc.getElementById("format-bar").classList.contains("visible"), "selection bar visible");
+            const bar = doc.getElementById("format-bar");
+            const viewer = doc.getElementById("app-viewer");
+            // A real user selects text they can see: the block, and then the text itself when the
+            // block is taller than the preview.
+            const bringIntoView = () => {
+                element.scrollIntoView({block: "nearest"});
+                const selected = range.getBoundingClientRect();
+                if (selected.top < 0 || selected.bottom > view.innerHeight) {
+                    viewer.scrollTop += selected.top - view.innerHeight / 2;
+                }
+            };
+            // The toolbar opens 8px above or below the selected text and stays inside the preview.
+            const barOnTheText = () => {
+                if (!bar.classList.contains("visible")) { return false; }
+                const selected = range.getBoundingClientRect(), box = bar.getBoundingClientRect();
+                return box.top >= 0 && box.bottom <= view.innerHeight &&
+                    selected.top <= box.bottom + 12 && selected.bottom >= box.top - 12;
+            };
+            // The editor and the preview keep each other's scroll in sync a moment after a selection
+            // or a file switch, and such a late scroll moves the text away from where the toolbar
+            // opened. Select again until the toolbar is on text that stays in view.
+            for (let attempt = 0; ; attempt++) {
+                bringIntoView();
+                await new Promise(resolve => view.requestAnimationFrame(resolve));
+                const selection = view.getSelection();
+                selection.removeAllRanges(); selection.addRange(range);
+                doc.dispatchEvent(new win.Event("selectionchange"));
+                try {
+                    await awaitsFor(barOnTheText, "selection bar visible on the text");
+                    return;
+                } catch (error) {
+                    if (attempt === 2) { throw error; }
+                }
+            }
         }
         /** Select literal rendered text, then click the real selection-toolbar action. */
         async function attach(selector, text, start, end, occurrence) {
