@@ -24,6 +24,7 @@ let contentEl = null;
 let rafId = null;
 let linkMode = false;
 let savedRange = null;
+let shownRange = null;
 let askAIEnabled = false;
 let initialized = false;
 
@@ -177,11 +178,23 @@ function setAskAILabel(button, text) {
 
 function runButton(btn) {
   closeMenu();
+  restoreShownSelection();
   if (btn.command === "createLink") {
     enterLinkMode();
   } else {
     emit("action:format", { command: btn.command });
   }
+}
+
+/**
+ * WebKit drops the text selection when a toolbar button takes keyboard focus, so a command
+ * run from the keyboard would land on a bare caret. Bring back the selection the bar was shown for.
+ */
+function restoreShownSelection() {
+  const sel = window.getSelection();
+  if (!shownRange || !sel || (sel.rangeCount && !sel.isCollapsed)) return;
+  sel.removeAllRanges();
+  sel.addRange(shownRange);
 }
 
 function visibleBarButtons() {
@@ -363,6 +376,13 @@ function onDocumentMousedown(e) {
 
 function show(rect) {
   if (!bar) return;
+  // A selection scrolled out of the preview has no place to hang the bar on.
+  if (rect.bottom < 0 || rect.top > window.innerHeight) {
+    hide();
+    return;
+  }
+  const sel = window.getSelection();
+  shownRange = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
   if (!isMenuOpen()) fitToViewport();
   const barW = bar.offsetWidth || 200;
   const barH = bar.offsetHeight || 36;
@@ -373,6 +393,8 @@ function show(rect) {
   if (top < 4) {
     top = rect.bottom + 8;
   }
+  // A selection taller than the preview keeps the bar at the bottom edge rather than off screen.
+  top = Math.max(4, Math.min(top, window.innerHeight - barH - 4));
   // Clamp horizontal
   left = Math.max(4, Math.min(left, window.innerWidth - barW - 4));
 
@@ -384,6 +406,7 @@ function show(rect) {
 function hide() {
   if (!bar) return;
   closeMenu();
+  shownRange = null;
   bar.classList.remove("visible");
   if (linkMode) exitLinkMode();
 }
@@ -403,6 +426,9 @@ function updatePosition() {
       return;
     }
     if (linkMode) return; // don't reposition while editing link
+    // The bar has keyboard focus: the selection it was shown for stays the target, even where
+    // focusing a button cleared it, so leave the bar in place until the user is done with it.
+    if (isVisible() && bar.contains(document.activeElement)) return;
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) {
       hide();
