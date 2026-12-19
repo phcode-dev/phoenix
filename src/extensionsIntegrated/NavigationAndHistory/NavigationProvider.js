@@ -172,6 +172,7 @@ define(function (require, exports, module) {
         this._hash = fileToUse._hash;
 
         this.bookMarkIds = [];
+        this.markers = [];
         if(selectionObj){
             this.selections = selectionObj.ranges || [];
             this._createMarkers(selectionObj.ranges);
@@ -232,6 +233,7 @@ define(function (require, exports, module) {
             bookMark;
 
         this.bookMarkIds = [];
+        this.markers = [];
         for (index in ranges) {
             range = ranges[index];
             rangeStart = range.anchor || range.start;
@@ -241,8 +243,9 @@ define(function (require, exports, module) {
             if (rangeStart.line === rangeEnd.line && rangeStart.ch === rangeEnd.ch) {
                 bookMark = this.cm.setBookmark(rangeStart, rangeEnd);
                 this.bookMarkIds.push(bookMark.id);
+                this.markers.push(bookMark);
             } else {
-                this.cm.markText(rangeStart, rangeEnd, {className: (this.uId)});
+                this.markers.push(this.cm.markText(rangeStart, rangeEnd, {className: (this.uId)}));
             }
         }
     };
@@ -256,25 +259,13 @@ define(function (require, exports, module) {
             return;
         }
 
-        var marker,
-            selection,
-            index;
-
         // Reset selections first.
         this.selections = [];
-        var self = this;
-
-        // Collate only the markers we used to mark selections/cursors
-        var markers = this.cm.getAllMarks().filter(function (entry) {
-            if (entry.className === self.uId || self.bookMarkIds.indexOf(entry.id) !== -1) {
-                return entry;
+        for (const marker of this.markers) {
+            const selection = marker.find();
+            if (!selection) {
+                continue;
             }
-        });
-
-        // Iterate over CM textmarkers and collate the updated(if?) positions
-        for (index in markers) {
-            marker = markers[index];
-            selection = marker.find();
             if (marker.type === "bookmark") {
                 this.selections.push({start: selection, end: selection});
             } else {
@@ -290,14 +281,8 @@ define(function (require, exports, module) {
         if (!this.cm) {
             return;
         }
-        var self = this;
-
-        // clear only the markers we used to mark selections/cursors
-        this.cm.getAllMarks().filter(function (entry) {
-            if (entry.className === self.uId || self.bookMarkIds.indexOf(entry.id) !== -1) {
-                entry.clear();
-            }
-        });
+        this.markers.forEach(marker => marker.clear());
+        this.markers = [];
     };
 
     /**
