@@ -2272,7 +2272,7 @@ define({
     "SPELL_GRAMMAR_MANUAL_SPAN": "Fix this one yourself. It runs across code or lines.",
     "SPELL_GRAMMAR_MANUAL_TEMPLATE": "Fix this one yourself. This file fills in text with template tags.",
     "SPELL_GRAMMAR_MANUAL_UNSUPPORTED": "Fix this one yourself. Typos can’t fix it in this kind of file yet.",
-    "SPELL_GRAMMAR_MANUAL_ADDRESS": "This is part of a web or email address. If it’s a typo, fix it yourself.",
+    "SPELL_GRAMMAR_MANUAL_ADDRESS": "This is part of a link, email or file name, so it can’t be fixed automatically.",
     "SPELL_GRAMMAR_MANUAL_LONG": "Fix this one yourself. The line is too long to fix safely.",
     "SPELL_GRAMMAR_MANUAL_STRUCTURE": "Fix this one yourself. The fix would change a link, list or tag.",
     "SPELL_GRAMMAR_MANUAL_UNCHECKED": "Fix this one yourself. Typos can’t check a fix in this part of the file.",
