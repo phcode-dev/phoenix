@@ -405,6 +405,7 @@
         font: inherit;
         text-decoration: underline;
         text-underline-offset: 2px;
+        vertical-align: baseline;
         cursor: pointer;
 
         &:hover {
@@ -1269,6 +1270,48 @@
         }
     }
 
+    .typos-review-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .typos-detail-word {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    .typos-review-close {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        box-sizing: border-box;
+        width: 24px;
+        height: 24px;
+        margin: 0 -6px 0 0;
+        padding: 0;
+        border: 0;
+        border-radius: 5px;
+        background: none;
+        box-shadow: none;
+        color: var(--typos-quiet);
+        font-size: 13px;
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--typos-press);
+            color: var(--typos-label);
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            box-shadow: 0 0 0 2px var(--typos-ring);
+        }
+    }
+
     .typos-review-actions {
         display: flex;
         flex-wrap: wrap;
@@ -1309,10 +1352,6 @@
         .typos-pro-crown {
             color: @typos-pro;
             font-size: 10px;
-        }
-
-        &.typos-nudge {
-            animation: typos-nudge 0.55s ease-out 2;
         }
 
         &:focus {
@@ -1455,6 +1494,13 @@
         }
     }
 
+    [data-state="scheduled"],
+    [data-state="checking"] {
+        .typos-state-text {
+            animation: typos-appear 0.3s ease-out 1.5s both;
+        }
+    }
+
     .typos-state-detail {
         max-width: 380px;
 
@@ -1466,15 +1512,16 @@
     .typos-state-button {
         flex: none;
         max-width: 100%;
-        min-height: 24px;
-        margin: 8px 0 0;
-        padding: 2px 14px;
+        min-height: 32px;
+        margin: 14px 0 0;
+        padding: 6px 20px;
         border: 0;
-        border-radius: 6px;
+        border-radius: 7px;
         background-color: var(--typos-accent);
-        box-shadow: none;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
         color: #fff;
         font-size: 13px;
+        font-weight: 600;
         line-height: 20px;
         white-space: normal;
         cursor: pointer;
@@ -1526,6 +1573,7 @@
     }
 
     .typos-state-hide {
+        margin-top: 8px;
         color: var(--typos-quiet);
         font-size: 12px;
 
@@ -1641,37 +1689,6 @@
             width: 100%;
             animation: none;
         }
-
-        .typos-review-apply.typos-nudge {
-            animation-name: typos-nudge-ring;
-        }
-    }
-}
-
-@keyframes typos-nudge {
-    0% {
-        box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.6);
-        transform: scale(1);
-    }
-
-    35% {
-        transform: scale(1.06);
-    }
-
-    100% {
-        box-shadow: 0 0 0 10px rgba(10, 132, 255, 0);
-        transform: scale(1);
-    }
-}
-
-@keyframes typos-nudge-ring {
-    0%,
-    100% {
-        box-shadow: 0 0 0 0 rgba(10, 132, 255, 0);
-    }
-
-    50% {
-        box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.6);
     }
 }
 
@@ -1682,6 +1699,16 @@
 
     to {
         transform: translateX(340%);
+    }
+}
+
+@keyframes typos-appear {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
     }
 }
 
