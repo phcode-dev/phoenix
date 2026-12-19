@@ -23,13 +23,13 @@
 const fs = require('fs');
 const glob = require('glob');
 
-// Libraries that phoenix-pro loads on demand for Pro users only. They are counted against their own limit, so
-// they neither eat into nor loosen the limits of the rest of the app, which community builds also follow.
-const PRO_THIRDPARTY_DIR = 'dist/extensionsIntegrated/phoenix-pro/thirdparty/';
-const PRO_THIRDPARTY_MAX_TOTAL_SIZE_MB = 26; // ~21 MB + 5 MB margin
+// The spell and grammar checking libraries, loaded on demand when that feature is first used. They are counted
+// against their own limit, so they neither eat into nor loosen the limits of the rest of the app.
+const SPELL_GRAMMAR_DIRS = ['dist/thirdparty/harper/', 'dist/thirdparty/cspell/', 'dist/thirdparty/franc/'];
+const SPELL_GRAMMAR_MAX_TOTAL_SIZE_MB = 26; // ~21 MB + 5 MB margin
 // The grammar checker binary (~19.7 MB + 1 MB margin), downloaded only when grammar checking is first used.
-const PRO_GRAMMAR_WASM_FILE = PRO_THIRDPARTY_DIR + 'harper/harper.wasm';
-const PRO_GRAMMAR_WASM_LIMIT_MB = 21;
+const GRAMMAR_WASM_FILE = 'dist/thirdparty/harper/harper.wasm';
+const GRAMMAR_WASM_LIMIT_MB = 21;
 
 // Size limits for development builds (in MB). Same margin policy as the prod limits
 // below: bump only enough to restore the headroom, so real size jumps still get caught.
@@ -39,7 +39,7 @@ const DEV_MAX_TOTAL_SIZE_MB = 110; // dev dist is ~105 MB + 5 MB margin
 const LARGE_FILE_LIST_DEV = {
     'dist/thirdparty/no-minify/language-worker.js.map': 10,
     'dist/brackets-min.js': 22,
-    [PRO_GRAMMAR_WASM_FILE]: PRO_GRAMMAR_WASM_LIMIT_MB
+    [GRAMMAR_WASM_FILE]: GRAMMAR_WASM_LIMIT_MB
 };
 
 // Size limits for production/staging builds (in MB)
@@ -52,7 +52,7 @@ const PROD_MAX_TOTAL_SIZE_MB = 80;
 const LARGE_FILE_LIST_PROD = {
     'dist/brackets.js': 14.5, // this is the full minified file itself renamed in prod
     'dist/phoenix/virtualfs.js.map': 3,
-    [PRO_GRAMMAR_WASM_FILE]: PRO_GRAMMAR_WASM_LIMIT_MB
+    [GRAMMAR_WASM_FILE]: GRAMMAR_WASM_LIMIT_MB
 };
 
 function _listFilesInDir(dir) {
@@ -76,12 +76,12 @@ function _scanDistFiles(environment, largeFileList, maxFileSizeMB, maxTotalSizeM
         _listFilesInDir('dist').then((files) => {
             const oversizedFiles = [];
             let totalSize = 0;
-            let proThirdPartySize = 0;
+            let spellGrammarSize = 0;
 
             for (let file of files) {
                 const stats = fs.statSync(file);
-                if (file.startsWith(PRO_THIRDPARTY_DIR)) {
-                    proThirdPartySize += stats.size;
+                if (SPELL_GRAMMAR_DIRS.some((dir) => file.startsWith(dir))) {
+                    spellGrammarSize += stats.size;
                 } else {
                     totalSize += stats.size;
                 }
@@ -108,8 +108,8 @@ function _scanDistFiles(environment, largeFileList, maxFileSizeMB, maxTotalSizeM
                 totalSizeMB,
                 totalLimitMB: maxTotalSizeMB,
                 hasTotalSizeExceeded: totalSize > maxTotalSizeBytes,
-                proThirdPartySizeMB: (proThirdPartySize / (1024 * 1024)).toFixed(2),
-                hasProThirdPartySizeExceeded: proThirdPartySize > PRO_THIRDPARTY_MAX_TOTAL_SIZE_MB * 1024 * 1024
+                spellGrammarSizeMB: (spellGrammarSize / (1024 * 1024)).toFixed(2),
+                hasSpellGrammarSizeExceeded: spellGrammarSize > SPELL_GRAMMAR_MAX_TOTAL_SIZE_MB * 1024 * 1024
             });
         }).catch(reject);
     });
@@ -121,11 +121,11 @@ function _displayValidationResults(scanResults, environment) {
         totalSizeMB,
         totalLimitMB,
         hasTotalSizeExceeded,
-        proThirdPartySizeMB,
-        hasProThirdPartySizeExceeded
+        spellGrammarSizeMB,
+        hasSpellGrammarSizeExceeded
     } = scanResults;
 
-    if (oversizedFiles.length || hasTotalSizeExceeded || hasProThirdPartySizeExceeded) {
+    if (oversizedFiles.length || hasTotalSizeExceeded || hasSpellGrammarSizeExceeded) {
         console.error(`\n========================================`);
         console.error(`SIZE VALIDATION FAILED (${environment})`);
         console.error(`========================================`);
@@ -135,9 +135,9 @@ function _displayValidationResults(scanResults, environment) {
                 `(exceeds ${totalLimitMB} MB limit for ${environment})`);
         }
 
-        if (hasProThirdPartySizeExceeded) {
-            console.error(`\n${PRO_THIRDPARTY_DIR} size: ${proThirdPartySizeMB} MB ` +
-                `(exceeds ${PRO_THIRDPARTY_MAX_TOTAL_SIZE_MB} MB limit)`);
+        if (hasSpellGrammarSizeExceeded) {
+            console.error(`\nSpell and grammar libraries size: ${spellGrammarSizeMB} MB ` +
+                `(exceeds ${SPELL_GRAMMAR_MAX_TOTAL_SIZE_MB} MB limit)`);
         }
 
         if (oversizedFiles.length) {
@@ -158,9 +158,9 @@ function _displayValidationResults(scanResults, environment) {
         if (hasTotalSizeExceeded) {
             errors.push(`Total dist size ${totalSizeMB} MB exceeds ${totalLimitMB} MB limit`);
         }
-        if (hasProThirdPartySizeExceeded) {
-            errors.push(`${PRO_THIRDPARTY_DIR} size ${proThirdPartySizeMB} MB exceeds ` +
-                `${PRO_THIRDPARTY_MAX_TOTAL_SIZE_MB} MB limit`);
+        if (hasSpellGrammarSizeExceeded) {
+            errors.push(`Spell and grammar libraries size ${spellGrammarSizeMB} MB exceeds ` +
+                `${SPELL_GRAMMAR_MAX_TOTAL_SIZE_MB} MB limit`);
         }
         if (oversizedFiles.length) {
             errors.push(`${oversizedFiles.length} file(s) exceed size limit`);
@@ -173,8 +173,8 @@ function _displayValidationResults(scanResults, environment) {
     }
 
     console.log(`Size validation passed for ${environment}: Total dist size is ${totalSizeMB} MB ` +
-        `(under ${totalLimitMB} MB), Pro thirdparty is ${proThirdPartySizeMB} MB ` +
-        `(under ${PRO_THIRDPARTY_MAX_TOTAL_SIZE_MB} MB), all files under required limits.`);
+        `(under ${totalLimitMB} MB), spell and grammar libraries are ${spellGrammarSizeMB} MB ` +
+        `(under ${SPELL_GRAMMAR_MAX_TOTAL_SIZE_MB} MB), all files under required limits.`);
     return {
         passed: true
     };

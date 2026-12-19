@@ -232,8 +232,47 @@ define(function (require, exports, module) {
      */
     let popoverState = null;
     let popupTimer = null, currentQueryID = 0, queryInProgress = false, layoutFrame = 0, layoutTimer = null;
+    let watchedEditor = null, visibilityObserver = null, quickViewObserver = null;
     const resizingPanels = new Set();
     const LAYOUT_SETTLE_DELAY = 120;
+    const WATCH_NS = ".selectionViewWatch";
+
+    function _isOtherPopupOpen() {
+        return $(".dropdown.open").length > 0;
+    }
+
+    function _getQuickViewBox() {
+        const quickView = document.getElementById("quick-view-container");
+        if (!quickView || !quickView.classList.contains("active") || !quickView.offsetParent) {
+            return null;
+        }
+        return {
+            left: quickView.offsetLeft,
+            top: quickView.offsetTop,
+            right: quickView.offsetLeft + quickView.offsetWidth,
+            bottom: quickView.offsetTop + quickView.offsetHeight
+        };
+    }
+
+    function _overlaps(spot, width, height, box) {
+        return !!box && spot.left < box.right && spot.left + width > box.left &&
+            spot.top < box.bottom && spot.top + height > box.top;
+    }
+
+    function _stopWatching() {
+        if (watchedEditor) {
+            watchedEditor.off(WATCH_NS);
+            watchedEditor = null;
+        }
+        if (visibilityObserver) {
+            visibilityObserver.disconnect();
+            visibilityObserver = null;
+        }
+        if (quickViewObserver) {
+            quickViewObserver.disconnect();
+            quickViewObserver = null;
+        }
+    }
 
 
 
@@ -254,6 +293,7 @@ define(function (require, exports, module) {
         popupTimer = null;
         currentQueryID++;
         queryInProgress = false;
+        _stopWatching();
         if (!popoverState) {
             return;
         }
@@ -334,34 +374,44 @@ define(function (require, exports, module) {
         const previewWidth = $previewContainer.outerWidth(), previewHeight = $previewContainer.outerHeight();
         const selection = popoverState.selectionBounds ||
             {left: anchorX, right: anchorX, top: anchorY, bottom: anchorY};
-        let left = Math.max(minX, Math.min(maxX - previewWidth, selection.right - previewWidth));
+        const right = Math.max(minX, Math.min(maxX - previewWidth, selection.right - previewWidth));
         // A short final line leaves room beside it: tuck under the blue region at the toolbar's right-side position.
         const occupied = (selection.rectangles || [selection]).filter(rect =>
-            rect.right > left && rect.left < left + previewWidth);
+            rect.right > right && rect.left < right + previewWidth);
         const bottom = occupied.length ? Math.max(...occupied.map(rect => rect.bottom)) : selection.bottom;
-        let top = bottom + POINTER_HEIGHT;
-        let below = true;
-        if (top + previewHeight > maxY) {
-            top = selection.top - previewHeight - POINTER_HEIGHT;
-            below = false;
-            if (top < minY) {
-                top = anchorY - previewHeight - POINTER_HEIGHT;
-                if (selection.right + POINTER_HEIGHT + previewWidth <= maxX) {
-                    left = selection.right + POINTER_HEIGHT;
-                } else if (selection.left - POINTER_HEIGHT - previewWidth >= minX) {
-                    left = selection.left - POINTER_HEIGHT - previewWidth;
-                }
-                // With no room on any side, retain the right-aligned position inside the selection.
-            }
+        const above = selection.top - previewHeight - POINTER_HEIGHT;
+        const inside = anchorY - previewHeight - POINTER_HEIGHT;
+        const besideRight = selection.right + POINTER_HEIGHT;
+        const besideLeft = selection.left - POINTER_HEIGHT - previewWidth;
+        const place = (left, top, below) => ({
+            below: below,
+            left: Math.max(minX, Math.min(maxX - previewWidth, left)),
+            top: Math.max(minY, Math.min(maxY - previewHeight, top))
+        });
+        const spots = [];
+        if (bottom + POINTER_HEIGHT + previewHeight <= maxY) {
+            spots.push(place(right, bottom + POINTER_HEIGHT, true));
         }
-        top = Math.max(minY, Math.min(maxY - previewHeight, top));
-        left = Math.max(minX, Math.min(maxX - previewWidth, left));
-        $previewContainer.toggleClass("preview-bubble-below", below).toggleClass("preview-bubble-above", !below);
+        if (above >= minY) {
+            spots.push(place(right, above, false));
+        }
+        if (besideRight + previewWidth <= maxX) {
+            spots.push(place(besideRight, inside, false));
+        }
+        if (besideLeft >= minX) {
+            spots.push(place(besideLeft, inside, false));
+        }
+        spots.push(place(right, inside, false));
+        const quickView = _getQuickViewBox();
+        const spot = spots.find(candidate => !_overlaps(candidate, previewWidth, previewHeight, quickView)) ||
+            spots[0];
+        $previewContainer.toggleClass("preview-bubble-below", spot.below)
+            .toggleClass("preview-bubble-above", !spot.below);
 
         $previewContainer
             .css({
-                left: left,
-                top: top
+                left: spot.left,
+                top: spot.top
             })
             .addClass("active");
     }
@@ -454,6 +504,7 @@ define(function (require, exports, module) {
             popover.visible = false;
             popover.editor  = editor;
             popover.pos = pos;
+            popover.selection = editor.getSelection();
             return popover;
         }
 
@@ -504,6 +555,51 @@ define(function (require, exports, module) {
      * its matching text in the editor.
      * @private
      */
+    function _onEditorBlur() {
+        if (document.hasFocus()) {
+            hidePreview(false);
+        }
+    }
+
+    function _onSelectionChange(_event, editor) {
+        const shown = popoverState && popoverState.selection;
+        const selections = editor.getSelections();
+        const current = selections.length === 1 && selections[0];
+        if (!shown || !current || current.start.line !== shown.start.line || current.start.ch !== shown.start.ch ||
+            current.end.line !== shown.end.line || current.end.ch !== shown.end.ch) {
+            hidePreview(false);
+        }
+    }
+
+    function _onQuickViewChange() {
+        if (!isSelectionViewShown()) {
+            return;
+        }
+        const container = $previewContainer[0];
+        const current = {left: container.offsetLeft, top: container.offsetTop};
+        if (_overlaps(current, container.offsetWidth, container.offsetHeight, _getQuickViewBox())) {
+            positionPreview(popoverState.editor);
+        }
+    }
+
+    function _watchPreview(editor) {
+        _stopWatching();
+        watchedEditor = editor;
+        editor.on("blur" + WATCH_NS, _onEditorBlur);
+        editor.on("cursorActivity" + WATCH_NS, _onSelectionChange);
+        visibilityObserver = new IntersectionObserver(function (entries) {
+            if (!entries[entries.length - 1].isIntersecting) {
+                hidePreview(false);
+            }
+        });
+        visibilityObserver.observe(editor.getRootElement());
+        const quickView = document.getElementById("quick-view-container");
+        if (quickView) {
+            quickViewObserver = new MutationObserver(_onQuickViewChange);
+            quickViewObserver.observe(quickView, {attributes: true, attributeFilter: ["class", "style"]});
+        }
+    }
+
     function _renderPreview(editor) {
         if (popoverState) {
             let $popoverContent = $(popoverState.content);
@@ -512,6 +608,9 @@ define(function (require, exports, module) {
             $previewContainer.show();
             popoverState.visible = true;
             positionPreview(editor);
+            if (popoverState && popoverState.visible) {
+                _watchPreview(editor);
+            }
         }
     }
 
@@ -537,7 +636,7 @@ define(function (require, exports, module) {
             // another query might have happened while the last query is still in progress. So we only render the most
             // recent QueryID
             queryInProgress = false;
-            popoverState = result;
+            popoverState = _isOtherPopupOpen() ? null : result;
             _renderPreview(editor);
         }
     }
@@ -548,7 +647,7 @@ define(function (require, exports, module) {
         }
 
         hidePreview();
-        if (event.buttons !== 0) {
+        if (event.buttons !== 0 || event.button !== 0) {
             // Button is down - don't show popovers while dragging
             return;
         }
@@ -558,7 +657,7 @@ define(function (require, exports, module) {
             popupTimer = null;
             // we do this delayed popup so that we get a consistent view of the editor selections
             let editor = EditorManager.getActiveEditor();
-            if(editor){
+            if(editor && !_isOtherPopupOpen()){
                 showPreview(editor, editor.getSelections());
             }
         }, POPUP_DELAY);
@@ -589,7 +688,7 @@ define(function (require, exports, module) {
                 //this is just a cursor
                 return;
             }
-            if (editor.posWithinRange(mousePos, selection.start, selection.end, true)) {
+            if (editor.posWithinRange(mousePos, selection.start, selection.end, true) && !_isOtherPopupOpen()) {
                 showPreview(editor, selectionObj);
             }
         }
@@ -690,6 +789,13 @@ define(function (require, exports, module) {
         WorkspaceManager.on("workspaceUpdateLayout", schedulePreviewLayout);
         $(document).on(Resizer.EVENT_PANEL_RESIZE_START + ".selectionView", onPanelResizeStart)
             .on(Resizer.EVENT_PANEL_RESIZE_END + ".selectionView", onPanelResizeEnd);
+        ["mousedown", "contextmenu"].forEach(function (type) {
+            document.addEventListener(type, function (event) {
+                if (!$previewContainer[0].contains(event.target)) {
+                    hidePreview(false);
+                }
+            }, true);
+        });
 
         // Register command
         // Insert menu at specific pos since this may load before OR after code folding extension

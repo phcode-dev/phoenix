@@ -669,6 +669,7 @@ define(function (require, exports, module) {
                 await _verifyMixOfErrors(1, 9, 14, 3);
 
                 const wavePath = "M0 2.8" + "l3-2.4 3 2.4".repeat(40);
+                const tile = 40 * EditorManager.getActiveEditor()._codeMirror.defaultCharWidth();
                 const body = testWindow.document.body;
                 const wasDark = body.classList.contains("dark");
                 try {
@@ -681,6 +682,8 @@ define(function (require, exports, module) {
                             expect(wave).withContext(kind).toContain("d='" + wavePath + "'");
                             expect(wave).withContext(kind).toContain("stroke='" + colors[kind] + "'");
                             expect(wave).withContext(kind).toContain("stroke-width='0.6'");
+                            expect(wave).withContext(kind).toContain("preserveAspectRatio='none'");
+                            expect(parseFloat(style.backgroundSize)).withContext(kind).toBeCloseTo(tile, 0);
                             expect(style.backgroundRepeat).withContext(kind).toBe("repeat-x");
                             expect(style.backgroundPosition).withContext(kind).toBe("0% 100%");
                             expect(style.textDecorationLine).withContext(kind).toBe("none");

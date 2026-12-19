@@ -259,26 +259,26 @@ html, body {
 // the style for .error.error will take precedence due to its higher specificity.
 .editor-text-fragment-error.editor-text-fragment-error.editor-text-fragment-error.editor-text-fragment-error{
     padding-bottom: @editor-wave-gap;
-    .editor-wavy-underline(@editor-underline-error) !important;
+    .editor-wavy-underline(@editor-underline-error; @editor-wave-tile) !important;
 }
 
 .editor-text-fragment-warn.editor-text-fragment-warn.editor-text-fragment-warn {
     padding-bottom: @editor-wave-gap;
-    .editor-wavy-underline(@editor-underline-warn) !important;
+    .editor-wavy-underline(@editor-underline-warn; @editor-wave-tile) !important;
 
     .dark & {
-        .editor-wavy-underline(@dark-editor-underline-warn) !important;
+        .editor-wavy-underline(@dark-editor-underline-warn; @editor-wave-tile) !important;
     }
 }
 
 .editor-text-fragment-spell-error.editor-text-fragment-spell-error {
     padding-bottom: @editor-wave-gap;
-    .editor-wavy-underline(@editor-underline-spelling) !important;
+    .editor-wavy-underline(@editor-underline-spelling; @editor-wave-tile) !important;
 }
 
 .editor-text-fragment-info {
     padding-bottom: @editor-wave-gap;
-    .editor-wavy-underline(@editor-underline-info) !important;
+    .editor-wavy-underline(@editor-underline-info; @editor-wave-tile) !important;
 }
 
 .editor-ghost-text {

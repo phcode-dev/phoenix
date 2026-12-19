@@ -6,6 +6,7 @@ import {
   Underline,
   Code,
   Link,
+  Ellipsis,
 } from "lucide";
 import { on, emit } from "../core/events.js";
 import { getSelectionRect } from "./editor.js";
@@ -17,6 +18,8 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? "\u2318" : "Ctrl";
 
 let bar = null;
+let moreBtn = null;
+let moreMenu = null;
 let contentEl = null;
 let rafId = null;
 let linkMode = false;
@@ -35,37 +38,51 @@ on("state:editMode", () => {
 });
 on("ai:selection-unavailable", () => {
     const button = document.getElementById("fb-ask-ai");
-    if (button) { button.querySelector(".format-ask-ai-label").textContent = t("format.selection_unavailable"); }
+    if (button) {
+        setAskAILabel(button, t("format.selection_unavailable"));
+        updatePosition();
+    }
 });
 
 const buttons = [
   { id: "fb-bold", icon: "bold", command: "bold", tooltipKey: "format.bold", stateKey: "bold" },
   { id: "fb-italic", icon: "italic", command: "italic", tooltipKey: "format.italic", stateKey: "italic" },
-  { id: "fb-strike", icon: "strikethrough", command: "strikethrough", tooltipKey: "format.strikethrough", stateKey: "strikethrough" },
-  { id: "fb-underline", icon: "underline", command: "underline", tooltipKey: "format.underline", stateKey: "underline" },
+  { id: "fb-strike", icon: "strikethrough", command: "strikethrough", tooltipKey: "format.strikethrough", stateKey: "strikethrough", foldable: true },
+  { id: "fb-underline", icon: "underline", command: "underline", tooltipKey: "format.underline", stateKey: "underline", foldable: true },
   null, // divider
-  { id: "fb-code", icon: "code", command: "code", tooltipKey: "format.code", stateKey: "isCode" },
+  { id: "fb-code", icon: "code", command: "code", tooltipKey: "format.code", stateKey: "isCode", foldable: true },
   { id: "fb-link", icon: "link", command: "createLink", tooltipKey: "format.link", stateKey: "isLink" },
 ];
+const foldableButtons = buttons.filter(btn => btn?.foldable);
 
 function buildBar() {
   bar = document.getElementById("format-bar");
   if (!bar) return;
+  bar.classList.remove("compact", "folded");
 
+  const editMode = getState().editMode;
   let html = '<div class="format-bar-buttons">';
-  for (const btn of buttons) {
-    if (!getState().editMode) { continue; }
-    if (btn === null) {
-      html += '<div class="toolbar-divider"></div>';
-    } else {
-      const tooltip = tp(btn.tooltipKey, { mod });
-      html += `<button class="toolbar-btn format-btn" id="${btn.id}" data-tooltip="${tooltip}" aria-pressed="false" tabindex="-1"><i data-lucide="${btn.icon}"></i></button>`;
+  if (editMode) {
+    for (const btn of buttons) {
+      if (btn === null) {
+        html += '<div class="toolbar-divider"></div>';
+      } else {
+        const tooltip = tp(btn.tooltipKey, { mod });
+        const label = btn.foldable ? `<span class="format-btn-label">${tooltip}</span>` : "";
+        const button = `<button class="toolbar-btn format-btn" id="${btn.id}" data-tooltip="${tooltip}" aria-pressed="false" tabindex="-1"><i data-lucide="${btn.icon}"></i>${label}</button>`;
+        html += btn.foldable ? `<span class="format-bar-slot">${button}</span>` : button;
+      }
     }
+    const moreLabel = t("format.more_formatting");
+    html += `<button class="toolbar-btn format-more-btn" id="fb-more" data-tooltip="${moreLabel}" aria-label="${moreLabel}" aria-haspopup="menu" aria-expanded="false" aria-controls="fb-more-menu" tabindex="-1"><i data-lucide="ellipsis"></i></button>`;
   }
   if (askAIEnabled) {
       html += '<button class="toolbar-btn format-ask-ai" id="fb-ask-ai" tabindex="-1"></button>';
   }
   html += "</div>";
+  if (editMode) {
+    html += '<div class="format-bar-menu" id="fb-more-menu" role="menu" aria-labelledby="fb-more"></div>';
+  }
 
   // Link input (hidden by default)
   html += `<div class="format-bar-link-input" id="fb-link-input" style="display:none">
@@ -74,11 +91,13 @@ function buildBar() {
   </div>`;
 
   bar.innerHTML = html;
+  moreBtn = document.getElementById("fb-more");
+  moreMenu = document.getElementById("fb-more-menu");
 
   const askAI = document.getElementById("fb-ask-ai");
   if (askAI) {
       askAI.innerHTML = askAISparkles + '<span class="format-ask-ai-label"></span>';
-      askAI.querySelector(".format-ask-ai-label").textContent = t("format.ask_ai");
+      setAskAILabel(askAI, t("format.ask_ai"));
       askAI.addEventListener("mousedown", event => event.preventDefault());
       askAI.addEventListener("click", () => {
           const rect = askAI.getBoundingClientRect();
@@ -87,7 +106,7 @@ function buildBar() {
   }
 
   createIcons({
-    icons: { Bold, Italic, Strikethrough, Underline, Code, Link },
+    icons: { Bold, Italic, Strikethrough, Underline, Code, Link, Ellipsis },
     attrs: { class: "" },
   });
   bar.querySelectorAll("svg[data-lucide]").forEach(svg => svg.removeAttribute("data-lucide"));
@@ -99,11 +118,22 @@ function buildBar() {
     if (!el) continue;
     el.addEventListener("mousedown", (e) => {
       e.preventDefault(); // keep selection
-      if (btn.command === "createLink") {
-        enterLinkMode();
+      runButton(btn);
+    });
+  }
+
+  if (moreBtn) {
+    moreBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      if (isMenuOpen()) {
+        closeMenu();
       } else {
-        emit("action:format", { command: btn.command });
+        openMenu();
       }
+    });
+    moreMenu.addEventListener("keydown", onMenuKeydown);
+    moreMenu.addEventListener("focusout", (e) => {
+      if (!moreMenu.contains(e.relatedTarget)) closeMenu();
     });
   }
 
@@ -137,34 +167,161 @@ function buildBar() {
       contentEl?.focus({ preventScroll: true });
     });
   }
+}
 
-  // Roving tabindex - arrow key navigation
-  bar.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      hide();
-      contentEl?.focus({ preventScroll: true });
-      return;
-    }
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const focusable = Array.from(bar.querySelectorAll("button:not([style*='display:none'])"));
-    const idx = focusable.indexOf(document.activeElement);
-    if (idx === -1) return;
+function setAskAILabel(button, text) {
+  button.querySelector(".format-ask-ai-label").textContent = text;
+  button.setAttribute("aria-label", text);
+  button.setAttribute("data-tooltip", text);
+}
+
+function runButton(btn) {
+  closeMenu();
+  if (btn.command === "createLink") {
+    enterLinkMode();
+  } else {
+    emit("action:format", { command: btn.command });
+  }
+}
+
+function visibleBarButtons() {
+  return Array.from(bar.querySelectorAll(".format-bar-buttons button")).filter(button => button.offsetParent);
+}
+
+function onBarKeydown(e) {
+  if (e.key === "Escape") {
+    hide();
+    contentEl?.focus({ preventScroll: true });
+    return;
+  }
+  if (e.target === moreBtn && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown")) {
     e.preventDefault();
-    const next = e.key === "ArrowRight"
-      ? focusable[(idx + 1) % focusable.length]
-      : focusable[(idx - 1 + focusable.length) % focusable.length];
-    next.focus();
+    openMenu();
+    moreMenu.firstElementChild.focus();
+    return;
+  }
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const focusable = visibleBarButtons();
+  const idx = focusable.indexOf(document.activeElement);
+  if (idx === -1) return;
+  e.preventDefault();
+  const next = e.key === "ArrowRight"
+    ? focusable[(idx + 1) % focusable.length]
+    : focusable[(idx - 1 + focusable.length) % focusable.length];
+  next.focus();
+}
+
+function onMenuKeydown(e) {
+  const items = Array.from(moreMenu.children);
+  const idx = items.indexOf(document.activeElement);
+  if (idx === -1) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : items.length - 1;
+    items[(idx + step) % items.length].focus();
+  } else if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    runButton(foldableButtons.find(btn => btn.id === items[idx].id));
+  }
+}
+
+function closeMenuOnEscapeBeforePhoenix(e) {
+  if (e.key !== "Escape" || !isMenuOpen()) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const focusWasInMenu = moreMenu.contains(document.activeElement);
+  closeMenu();
+  if (focusWasInMenu) moreBtn.focus();
+}
+
+function isMenuOpen() {
+  return !!moreMenu?.classList.contains("open");
+}
+
+function openMenu() {
+  moreMenu.classList.add("open");
+  moreBtn.setAttribute("aria-expanded", "true");
+  placeMenu();
+}
+
+function closeMenu() {
+  if (!isMenuOpen()) return;
+  moreMenu.classList.remove("open");
+  moreBtn.setAttribute("aria-expanded", "false");
+}
+
+function placeMenu() {
+  const barRect = bar.getBoundingClientRect();
+  const menuW = moreMenu.offsetWidth;
+  const menuH = moreMenu.offsetHeight;
+  const left = Math.max(4, Math.min(moreBtn.getBoundingClientRect().left, window.innerWidth - menuW - 4));
+  let top = barRect.bottom + 4;
+  if (top + menuH > window.innerHeight - 4) {
+    top = Math.max(4, barRect.top - menuH - 4);
+  }
+  moreMenu.style.left = left - barRect.left - bar.clientLeft + "px";
+  moreMenu.style.top = top - barRect.top - bar.clientTop + "px";
+}
+
+function fitToViewport() {
+  const room = window.innerWidth - 8;
+  setLayout(false, false);
+  if (bar.offsetWidth <= room) return;
+  setLayout(true, false);
+  if (bar.offsetWidth <= room) return;
+  setLayout(true, true);
+}
+
+function setLayout(compact, folded) {
+  bar.classList.toggle("compact", compact);
+  bar.classList.toggle("folded", folded);
+  if (!moreMenu || folded === (moreMenu.childElementCount > 0)) return;
+  const slots = bar.querySelectorAll(".format-bar-slot");
+  foldableButtons.forEach((btn, i) => {
+    const el = document.getElementById(btn.id);
+    if (folded) {
+      el.setAttribute("role", "menuitemcheckbox");
+      moreMenu.append(el);
+    } else {
+      el.removeAttribute("role");
+      slots[i].append(el);
+    }
+    setActive(el, el.classList.contains("active"));
   });
+}
+
+function setActive(el, active) {
+  const inMenu = el.getAttribute("role") === "menuitemcheckbox";
+  el.classList.toggle("active", active);
+  el.removeAttribute(inMenu ? "aria-pressed" : "aria-checked");
+  el.setAttribute(inMenu ? "aria-checked" : "aria-pressed", String(active));
+}
+
+function keepInViewport() {
+  const maxLeft = window.innerWidth - bar.offsetWidth - 4;
+  bar.style.left = Math.max(4, Math.min(parseFloat(bar.style.left), maxLeft)) + "px";
+}
+
+function onWindowResize() {
+  if (!isVisible()) return;
+  closeMenu();
+  if (linkMode) {
+    keepInViewport();
+  } else {
+    updatePosition();
+  }
 }
 
 function enterLinkMode() {
   linkMode = true;
   saveSelection();
+  bar.classList.add("link-mode");
   const btns = bar.querySelector(".format-bar-buttons");
   const linkInputWrap = document.getElementById("fb-link-input");
   const linkInput = document.getElementById("fb-link-url");
   if (btns) btns.style.display = "none";
   if (linkInputWrap) linkInputWrap.style.display = "flex";
+  keepInViewport();
   if (linkInput) {
     linkInput.value = "";
     linkInput.focus();
@@ -173,6 +330,7 @@ function enterLinkMode() {
 
 function exitLinkMode() {
   linkMode = false;
+  bar.classList.remove("link-mode");
   const btns = bar.querySelector(".format-bar-buttons");
   const linkInputWrap = document.getElementById("fb-link-input");
   if (btns) btns.style.display = "";
@@ -195,7 +353,9 @@ function restoreSelection() {
 }
 
 function onDocumentMousedown(e) {
-  if (!bar || !linkMode) return;
+  if (!bar) return;
+  if (isMenuOpen() && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) closeMenu();
+  if (!linkMode) return;
   if (bar.contains(e.target)) return;
   exitLinkMode();
   contentEl?.focus({ preventScroll: true });
@@ -203,6 +363,7 @@ function onDocumentMousedown(e) {
 
 function show(rect) {
   if (!bar) return;
+  if (!isMenuOpen()) fitToViewport();
   const barW = bar.offsetWidth || 200;
   const barH = bar.offsetHeight || 36;
   let left = rect.left + rect.width / 2 - barW / 2;
@@ -222,6 +383,7 @@ function show(rect) {
 
 function hide() {
   if (!bar) return;
+  closeMenu();
   bar.classList.remove("visible");
   if (linkMode) exitLinkMode();
 }
@@ -236,6 +398,10 @@ function updatePosition() {
     rafId = null;
     contentEl = document.getElementById("viewer-content");
     if (!getState().editMode && !askAIEnabled) { hide(); return; }
+    if (document.querySelector(".toolbar-dropdown.open, #context-menu.open, #table-context-menu.open")) {
+      hide();
+      return;
+    }
     if (linkMode) return; // don't reposition while editing link
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) {
@@ -289,9 +455,7 @@ function onSelectionState(state) {
     if (btn === null) continue;
     const el = document.getElementById(btn.id);
     if (!el) continue;
-    const active = !!state[btn.stateKey];
-    el.classList.toggle("active", active);
-    el.setAttribute("aria-pressed", String(active));
+    setActive(el, !!state[btn.stateKey]);
   }
   // Disable bold in headings (headings are already bold)
   const boldBtn = document.getElementById("fb-bold");
@@ -307,11 +471,16 @@ export function initFormatBar(editorEl) {
   initialized = true;
   buildBar();
 
+  bar?.addEventListener("keydown", onBarKeydown);
   document.addEventListener("selectionchange", updatePosition);
   document.addEventListener("mousedown", onDocumentMousedown);
   // Fallback for WebKitGTK
   document.addEventListener("mouseup", updatePosition);
   document.addEventListener("keyup", updatePosition);
+  document.addEventListener("mousedown", updatePosition, true);
+  document.addEventListener("contextmenu", updatePosition, true);
+  window.addEventListener("keydown", closeMenuOnEscapeBeforePhoenix, true);
+  window.addEventListener("resize", onWindowResize);
   // Dismiss on scroll
   const appViewer = document.getElementById("app-viewer");
   if (appViewer) {
@@ -327,10 +496,15 @@ export function initFormatBar(editorEl) {
 export function destroyFormatBar() {
   initialized = false;
   hide();
+  bar?.removeEventListener("keydown", onBarKeydown);
   document.removeEventListener("selectionchange", updatePosition);
   document.removeEventListener("mousedown", onDocumentMousedown);
   document.removeEventListener("mouseup", updatePosition);
   document.removeEventListener("keyup", updatePosition);
+  document.removeEventListener("mousedown", updatePosition, true);
+  document.removeEventListener("contextmenu", updatePosition, true);
+  window.removeEventListener("keydown", closeMenuOnEscapeBeforePhoenix, true);
+  window.removeEventListener("resize", onWindowResize);
   if (bar) bar.innerHTML = "";
   contentEl = null;
   linkMode = false;
@@ -339,7 +513,7 @@ export function destroyFormatBar() {
 
 export function focusFormatBar() {
   if (!bar || !isVisible()) return false;
-  const first = bar.querySelector("button");
+  const first = visibleBarButtons()[0];
   if (first) { first.focus(); return true; }
   return false;
 }

@@ -730,6 +730,7 @@ define(function (require, exports, module) {
 
         // Pull out the selections, in the same order as the edits.
         var result = _.cloneDeep(_.pluck(edits, "selection"));
+        const hasSelections = result.some(Boolean);
 
         // Preflight the edits to specify "end" if unspecified and make sure they don't overlap.
         // (We don't want to do it during the actual edits, since we don't want to apply some of
@@ -763,6 +764,9 @@ define(function (require, exports, module) {
                 oneOrEach(editDesc.edit, function (edit) {
                     if (edit) {
                         self.replaceRange(edit.text, edit.start, edit.end, origin);
+                        if (!hasSelections) {
+                            return;
+                        }
 
                         // Fix up all the selections *except* the one(s) related to this edit list that
                         // are not "before-edit" selections.

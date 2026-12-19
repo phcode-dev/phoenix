@@ -19,7 +19,7 @@
  *
  */
 
-/*global describe, it, expect, beforeEach, awaitsForDone, awaitsFor, beforeAll, afterAll */
+/*global describe, it, expect, beforeEach, awaitsForDone, awaitsFor, beforeAll, afterAll, spyOn */
 
 define(function (require, exports, module) {
 
@@ -649,6 +649,159 @@ define(function (require, exports, module) {
                     SelectionViewManager.removeSelectionViewProvider(provider, ["all"]);
                     brackets.getModule("view/WorkspaceManager").recomputeLayout();
                 }
+            });
+
+            function wait(ms) {
+                return new Promise(resolve => testWindow.setTimeout(resolve, ms));
+            }
+
+            function mouseUp(button) {
+                const point = editor.charCoords({line: 8, ch: 2});
+                editor.getRootElement().dispatchEvent(new testWindow.MouseEvent("mouseup", {bubbles: true,
+                    button: button, buttons: 0, clientX: point.left, clientY: point.top + 3}));
+            }
+
+            it("dismisses the popup when a full page view hides its editor, as Git history does", async function () {
+                const pane = testWindow.document.getElementById("first-pane");
+                const style = pane.getAttribute("style");
+                SelectionViewManager.registerSelectionViewProvider(provider, ["all"]);
+                try {
+                    editor.setSelection({line: 7, ch: 0}, {line: 10, ch: 0});
+                    editor.setScrollPos(0, 0);
+                    await showPopoverAtPos(7, 0);
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(true);
+                    pane.style.setProperty("display", "none", "important");
+                    await awaitsFor(() => !SelectionViewManager.isSelectionViewShown(), "popup hidden with its editor");
+                } finally {
+                    pane.setAttribute("style", style || "");
+                    SelectionViewManager.hidePreview();
+                    SelectionViewManager.removeSelectionViewProvider(provider, ["all"]);
+                    brackets.getModule("view/WorkspaceManager").recomputeLayout();
+                }
+            });
+
+            it("dismisses the popup when the selection changes from the keyboard", async function () {
+                SelectionViewManager.registerSelectionViewProvider(provider, ["all"]);
+                try {
+                    editor.setSelection({line: 7, ch: 0}, {line: 10, ch: 0});
+                    await showPopoverAtPos(7, 0);
+                    editor.setSelection({line: 7, ch: 0}, {line: 10, ch: 0});
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(true);
+                    editor.setSelection({line: 7, ch: 0}, {line: 9, ch: 0});
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(false);
+                    await showPopoverAtPos(7, 0);
+                    editor.setCursorPos(8, 0);
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(false);
+                } finally {
+                    SelectionViewManager.hidePreview();
+                    SelectionViewManager.removeSelectionViewProvider(provider, ["all"]);
+                }
+            });
+
+            it("dismisses the popup on a press outside it but not on one inside it", async function () {
+                const outside = testWindow.$("<div></div>").appendTo(testWindow.document.body)[0];
+                SelectionViewManager.registerSelectionViewProvider(provider, ["all"]);
+                try {
+                    editor.setSelection({line: 7, ch: 0}, {line: 10, ch: 0});
+                    await showPopoverAtPos(7, 0);
+                    testWindow.$("#blinker-fluid")[0].dispatchEvent(new testWindow.MouseEvent("mousedown",
+                        {bubbles: true}));
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(true);
+                    outside.dispatchEvent(new testWindow.MouseEvent("mousedown", {bubbles: true}));
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(false);
+                    await showPopoverAtPos(7, 0);
+                    outside.dispatchEvent(new testWindow.MouseEvent("contextmenu", {bubbles: true}));
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(false);
+                } finally {
+                    outside.remove();
+                    SelectionViewManager.hidePreview();
+                    SelectionViewManager.removeSelectionViewProvider(provider, ["all"]);
+                }
+            });
+
+            it("dismisses the popup when the editor loses focus to the rest of the app only", async function () {
+                const hasFocus = spyOn(testWindow.document, "hasFocus").and.returnValue(false);
+                SelectionViewManager.registerSelectionViewProvider(provider, ["all"]);
+                try {
+                    editor.setSelection({line: 7, ch: 0}, {line: 10, ch: 0});
+                    await showPopoverAtPos(7, 0);
+                    editor.trigger("blur", editor);
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(true);
+                    hasFocus.and.returnValue(true);
+                    editor.trigger("blur", editor);
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(false);
+                } finally {
+                    SelectionViewManager.hidePreview();
+                    SelectionViewManager.removeSelectionViewProvider(provider, ["all"]);
+                }
+            });
+
+            it("does not reopen after a right click or while a menu is open", async function () {
+                let calls = 0;
+                const counting = {getSelectionView: async function () {
+                    calls++;
+                    return {content: "<span>Selection action</span>"};
+                }};
+                const $menu = testWindow.$("<li class='dropdown open'></li>");
+                SelectionViewManager.registerSelectionViewProvider(counting, ["all"]);
+                try {
+                    editor.setSelection({line: 7, ch: 0}, {line: 10, ch: 0});
+                    editor.setScrollPos(0, 0);
+                    await new Promise(resolve => testWindow.requestAnimationFrame(resolve));
+                    mouseUp(2);
+                    await wait(400);
+                    expect(calls).toBe(0);
+                    $menu.appendTo(testWindow.document.body);
+                    mouseUp(0);
+                    await wait(400);
+                    expect(calls).toBe(0);
+                    expect(SelectionViewManager.isSelectionViewShown()).toBe(false);
+                    $menu.remove();
+                    mouseUp(0);
+                    await awaitsFor(() => SelectionViewManager.isSelectionViewShown(), "popup opens without a menu");
+                } finally {
+                    $menu.remove();
+                    SelectionViewManager.hidePreview();
+                    SelectionViewManager.removeSelectionViewProvider(counting, ["all"]);
+                }
+            });
+
+            ["before", "after"].forEach(function (order) {
+                it("moves to the other side of the line when a Quick View opens " + order + " it below the text",
+                    async function () {
+                        const QuickViewManager = brackets.test.QuickViewManager;
+                        const quickView = {
+                            start: {line: 12, ch: 4},
+                            end: {line: 12, ch: 9},
+                            content: "<div style='width: 420px; height: 60px'>Quick view</div>",
+                            placement: {side: "below", align: "start"}
+                        };
+                        SelectionViewManager.registerSelectionViewProvider(provider, ["all"]);
+                        try {
+                            editor.setSelection({line: 12, ch: 4}, {line: 12, ch: 9});
+                            editor.setScrollPos(0, 0);
+                            await new Promise(resolve => testWindow.requestAnimationFrame(resolve));
+                            if (order === "before") {
+                                QuickViewManager.showQuickView(editor, quickView);
+                            }
+                            await showPopoverAtPos(12, 4);
+                            if (order === "after") {
+                                QuickViewManager.showQuickView(editor, quickView);
+                            }
+                            const lineTop = editor.charCoords({line: 12, ch: 4}).top;
+                            await awaitsFor(() => getBounds(testWindow.$("#selection-view-container")).bottom <=
+                                lineTop, "toolbar moved above the line");
+                            const popup = getBounds(testWindow.$("#selection-view-container"));
+                            const box = testWindow.$("#quick-view-container")[0];
+                            expect(popup.bottom <= box.offsetTop || popup.top >= box.offsetTop + box.offsetHeight)
+                                .toBe(true);
+                            expect(SelectionViewManager.isSelectionViewShown()).toBe(true);
+                        } finally {
+                            QuickViewManager.hideQuickView();
+                            SelectionViewManager.hidePreview();
+                            SelectionViewManager.removeSelectionViewProvider(provider, ["all"]);
+                        }
+                    });
             });
 
             it("popover is dismissed on escape key press", async function () {
