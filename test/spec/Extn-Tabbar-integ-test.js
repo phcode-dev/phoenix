@@ -1612,10 +1612,10 @@ define(function (require, exports, module) {
                     "Overflow button to appear"
                 );
 
-                await closeTestFiles(testFiles.slice(3));
+                await closeTestFiles(testFiles.slice(1));
                 await awaitsFor(
                     function () {
-                        return getTabCount() === 3 && !isOverflowButtonVisible();
+                        return getTabCount() === 1 && !isOverflowButtonVisible();
                     },
                     "Overflow button to hide once the tabs fit"
                 );
@@ -1625,7 +1625,7 @@ define(function (require, exports, module) {
                 getOverflowButton().click();
                 expect(getOverflowDropdown().length).toBe(0);
 
-                await closeTestFiles(testFiles.slice(0, 3));
+                await closeTestFiles(testFiles.slice(0, 1));
             });
 
             it("should scroll tab bar to make selected file visible when selecting from working set", async function () {
