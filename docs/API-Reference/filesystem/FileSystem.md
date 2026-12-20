@@ -73,15 +73,15 @@ worry about the underlying storage, which could be a local filesystem or a remot
 **Kind**: global constant  
 <a name="registerProtocolAdapter"></a>
 
-## registerProtocolAdapter(protocol, ...adapter)
-FileSystem hook to register file protocol adapter
+## registerProtocolAdapter(protocol, adapter)
+Registers one file adapter for a protocol.
 
 **Kind**: global function  
 
 | Param | Type | Description |
 | --- | --- | --- |
-| protocol | <code>string</code> | ex: "https:"|"http:"|"ftp:"|"file:" |
-| ...adapter | [<code>Adapter</code>](#FileProtocol..Adapter) | wrapper over file implementation |
+| protocol | <code>string</code> | Protocol including the colon, for example "https:". |
+| adapter | [<code>FileProtocolAdapter</code>](#FileProtocolAdapter) | Adapter to try for this protocol. |
 
 <a name="on"></a>
 
@@ -106,4 +106,18 @@ Remove an event listener for a FileSystem event.
 | --- | --- | --- |
 | event | <code>string</code> | The name of the event |
 | handler | <code>function</code> | The handler for the event |
+
+<a name="FileProtocolAdapter"></a>
+
+## FileProtocolAdapter : <code>Object</code>
+Describes how to open files for a protocol.
+
+**Kind**: global typedef  
+**Properties**
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| [priority] | <code>number</code> | <code>0</code> | Higher priorities are tried first. |
+| fileImpl | <code>function</code> |  | Constructor for the file implementation. |
+| canRead | <code>function</code> |  | Returns true if the adapter can read the given path. |
 

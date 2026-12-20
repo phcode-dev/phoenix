@@ -122,6 +122,14 @@ define(function (require, exports, module) {
             expect(result.launch.env.PHOENIX_AI_SESSION_FILE).toBe(result.launch.files.sessionFile);
             expect(result.launch.args.join(" ")).not.toContain("ai-cli-drafts");
         });
+        it("registers PostToolUseFailure only for Claude and keeps PostToolUse for Codex", async function () {
+            const claude = await run("files");
+            const codex = await run("codex-launch");
+            const hookKeys = codex.launch.args.filter(arg => arg.startsWith("hooks.")).map(arg => arg.split("=")[0]);
+            expect(claude.settings.hooks.PostToolUseFailure).toBeDefined();
+            expect(hookKeys).not.toContain("hooks.PostToolUseFailure");
+            expect(hookKeys).toContain("hooks.PostToolUse");
+        });
         it("runs command hooks from paths with spaces, quotes and Unicode in the native shell", async function () {
             const result = await run("hook-command");
             expect(result.status).toBe(0);

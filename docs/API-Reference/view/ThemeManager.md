@@ -17,18 +17,18 @@ Event when theme is loaded
 **Kind**: global constant  
 <a name="getCurrentTheme"></a>
 
-## getCurrentTheme() ⇒ [<code>Theme</code>](#new_Theme_new)
+## getCurrentTheme() ⇒ <code>Theme</code>
 Get current theme object that is loaded in the editor.
 
 **Kind**: global function  
-**Returns**: [<code>Theme</code>](#new_Theme_new) - the current theme instance  
+**Returns**: <code>Theme</code> - the current theme instance  
 <a name="getAllThemes"></a>
 
-## getAllThemes() ⇒ [<code>Array.&lt;Theme&gt;</code>](#new_Theme_new)
+## getAllThemes() ⇒ <code>Array.&lt;Theme&gt;</code>
 Gets all available themes
 
 **Kind**: global function  
-**Returns**: [<code>Array.&lt;Theme&gt;</code>](#new_Theme_new) - collection of all available themes  
+**Returns**: <code>Array.&lt;Theme&gt;</code> - collection of all available themes  
 <a name="refresh"></a>
 
 ## refresh(force)
