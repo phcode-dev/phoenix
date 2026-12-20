@@ -311,7 +311,8 @@ define(function (require, exports, module) {
             this.paneId = thisDoc._masterEditor._paneId;
         }
 
-        CommandManager.execute(Commands.FILE_OPEN, {fullPath: this.filePath, paneId: this.paneId}).done(function () {
+        const fileOpen = CommandManager.execute(Commands.FILE_OPEN, {fullPath: this.filePath, paneId: this.paneId});
+        return fileOpen.done(function () {
             if(!self.nonEditorView) {
                 EditorManager.getCurrentFullEditor().setSelections(self.selections, true);
             }
@@ -445,16 +446,17 @@ define(function (require, exports, module) {
         if (navFrame) {
             // We will check for the file existence now, if it doesn't exist we will jump back again
             // but discard the popped frame as invalid.
+            const finish = function () {
+                _validateNavigationCmds();
+                deferred.resolve();
+            };
             _validateFrame(navFrame).done(function () {
                 if(currentEditNavFrame) {
                     jumpForwardStack.push(currentEditNavFrame);
                 }
-                navFrame.goTo();
+                navFrame.goTo().always(finish);
             }).fail(function () {
-                CommandManager.execute(NAVIGATION_JUMP_BACK);
-            }).always(function () {
-                _validateNavigationCmds();
-                deferred.resolve();
+                CommandManager.execute(NAVIGATION_JUMP_BACK).always(finish);
             });
         } else {
             if(currentEditNavFrame){
@@ -490,17 +492,18 @@ define(function (require, exports, module) {
         if(navFrame){
             // We will check for the file existence now, if it doesn't exist we will jump back again
             // but discard the popped frame as invalid.
+            const finish = function () {
+                _validateNavigationCmds();
+                deferred.resolve();
+            };
             _validateFrame(navFrame).done(function () {
                 if(currentEditNavFrame){
                     jumpBackwardStack.push(currentEditNavFrame);
                 }
-                navFrame.goTo();
+                navFrame.goTo().always(finish);
             }).fail(function () {
                 _validateNavigationCmds();
-                CommandManager.execute(NAVIGATION_JUMP_FWD);
-            }).always(function () {
-                _validateNavigationCmds();
-                deferred.resolve();
+                CommandManager.execute(NAVIGATION_JUMP_FWD).always(finish);
             });
         } else {
             deferred.resolve();
