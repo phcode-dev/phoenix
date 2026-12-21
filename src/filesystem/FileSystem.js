@@ -1114,13 +1114,16 @@ define(function (require, exports, module) {
         watchedRoot.status = WatchedRoot.INACTIVE;
 
         this._unwatchEntry(entry, watchedRoot, function (err) {
-            delete this._watchedRoots[fullPath];
+            const rewatched = this._watchedRoots[fullPath] && this._watchedRoots[fullPath] !== watchedRoot;
+            if (!rewatched) {
+                delete this._watchedRoots[fullPath];
 
-            this._index.visitAll(function (child) {
-                if (child.fullPath.indexOf(entry.fullPath) === 0) {
-                    this._index.removeEntry(child);
-                }
-            }.bind(this));
+                this._index.visitAll(function (child) {
+                    if (child.fullPath.indexOf(entry.fullPath) === 0) {
+                        this._index.removeEntry(child);
+                    }
+                }.bind(this));
+            }
 
             if (err) {
                 console.warn("Failed to unwatch root: ", entry.fullPath, err);

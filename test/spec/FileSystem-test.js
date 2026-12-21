@@ -1691,6 +1691,23 @@ define(function (require, exports, module) {
                 expect(file._hash).toBeTruthy();
                 expect(readCalls).toBe(2);
             });
+
+            it("should keep watching a root that is watched again before its unwatch completes", async function () {
+                const root = fileSystem.getDirectoryForPath("/"),
+                    file = fileSystem.getFileForPath(filename),
+                    unwatchCb = errorCallback(),
+                    watchCb = errorCallback();
+
+                MockFileSystemImpl.when("unwatchPath", "/", delay(250));
+                fileSystem.unwatch(root, unwatchCb);
+                fileSystem.watch(root, permissiveFilter, watchCb);
+                await awaitsFor(function () { return unwatchCb.wasCalled && watchCb.wasCalled; });
+
+                expect(unwatchCb.error).toBeFalsy();
+                expect(watchCb.error).toBeFalsy();
+                expect(fileSystem.getFileForPath(filename)).toBe(file);
+                expect(file._isWatched()).toBe(true);
+            });
         });
 
 
