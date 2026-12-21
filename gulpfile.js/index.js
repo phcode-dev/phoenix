@@ -472,10 +472,10 @@ const MAX_CACHE_SIZE_KB_DEV = 100000;
 const EXCLUDE_PATTERNS_FROM_CACHE = [
     /src\/nls\/.*expertTranslations\.json$/,
     /src\/nls\/.*lastTranslated\.json$/,
-    new RegExp("extensions/registry/registry\\.json$"),
+    /extensions\/registry\/registry\.json$/,
     // The spell and grammar checking libraries load only when that feature is first used. Precaching them
     // would make every user download them.
-    new RegExp("thirdparty/(harper|cspell|franc)/")
+    /thirdparty\/(harper|cspell|franc)\//
 ];
 
 function _isCacheableFile(path) {
