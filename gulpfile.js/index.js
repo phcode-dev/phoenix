@@ -568,8 +568,9 @@ function listAllJsFilesRecursively(dirPath) {
 
         // Check if the file is a directory.
         if (fs.statSync(filePath).isDirectory()) {
-            // Skip unit-tests folders in phoenix-pro - they should not be concatenated or minified
-            if (filePath.includes('phoenix-pro') && file === 'unit-tests') {
+            // Skip unit-tests and vendored thirdparty folders in phoenix-pro - they should not be concatenated
+            // or minified
+            if (filePath.includes('phoenix-pro') && (file === 'unit-tests' || file === 'thirdparty')) {
                 return;
             }
             // Recursively list all JS files in the directory.
