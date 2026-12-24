@@ -740,7 +740,7 @@ function _makeBracketsConcatJSInternal(isDevBuild = true) {
                 file = file.replaceAll("\\", "/"); // windows style paths to webby paths
                 let requirePath = file.replace(srcDir, "").replace(".js", "");
                 let content = fs.readFileSync(file, "utf8");
-                const count = content.split("define(").length - 1;
+                const count = _countDefineCalls(content);
                 if(count === 0 || DO_NOT_CONCATENATE.includes(file)) {
                     notConcatenatedJS.push(file);
                     continue;
@@ -760,6 +760,17 @@ function _makeBracketsConcatJSInternal(isDevBuild = true) {
         fs.writeFileSync(`${srcDir}brackets-min.js`, concatenatedFile);
         resolve();
     });
+}
+
+/**
+ * Counts the AMD `define(` calls in a JS file. A name that only ends in define is not one, Eg.
+ * `obj.define(`, `$var$define(` or `_define(`. Bundled libraries have such helpers: the debug build of
+ * @phcode/fs 5 has `$a3d6107d2fcf3806$var$define(` seven times, which was counted as seven modules in one file.
+ * @param {string} content
+ * @return {number}
+ */
+function _countDefineCalls(content) {
+    return (content.match(/(^|[^\w$.])define\(/g) || []).length;
 }
 
 function makeBracketsConcatJS() {
@@ -837,7 +848,7 @@ function makeExtensionConcatJS(extensionName) {
                 let content = fs.readFileSync(file, 'utf8');
 
                 // Check for the number of `define(` calls.
-                const defineCount = content.split('define(').length - 1;
+                const defineCount = _countDefineCalls(content);
                 // If no define calls, we choose to skip for AMD concatenation
                 if (defineCount === 0) {
                     notConcatenatedJS.push(file);
