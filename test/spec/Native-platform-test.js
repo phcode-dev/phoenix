@@ -823,18 +823,22 @@ define(function (require, exports, module) {
                     await platform.trustWindowAesKey(trustRing.aesKeys);
                 });
 
-                it("Should getCredential not work without trust", async function () {
-                    await setSomeKey();
+                it("Should the keychain not be readable without trust", async function () {
+                    // trustRing.getCredential reads the encrypted copy in PhStore with the safe key that this
+                    // window got from the keychain at boot, so it does not go to the shell. What needs trust
+                    // is the keychain itself, which holds the safe key.
+                    await platform.storeCredential(scopeName, crypto.randomUUID());
                     await platform.removeTrustWindowAesKey(trustRing.aesKeys);
                     let error;
                     try {
-                        await trustRing.getCredential(TEST_TRUST_KEY_NAME);
+                        await platform.getCredential(scopeName);
                     } catch (err) {
                         error = err;
+                    } finally {
+                        // reinstate trust
+                        await platform.trustWindowAesKey(trustRing.aesKeys);
                     }
-                    expect(error.toString()).toContain("Trust needs to be first established");
-                    // reinstate trust
-                    await platform.trustWindowAesKey(trustRing.aesKeys);
+                    expect(error && error.toString()).toContain("Trust needs to be first established");
                 });
             });
         });
