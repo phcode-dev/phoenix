@@ -230,7 +230,10 @@ let _trustRingReady = new Promise(resolve => {
     _trustRingReadyResolve = resolve;
 });
 
-async function setCredential(credKey, secret) {
+// ---- The OS keychain ----
+// These three talk to the OS keychain through the shell. Only the safe key (below) is kept there now.
+
+async function _setKeychainCredential(credKey, secret) {
     await _trustRingReady;
     if(!window.__IS_NATIVE_SHELL__){
         throw new Error("Phoenix API key can only be set in native shell!");
@@ -246,7 +249,7 @@ async function setCredential(credKey, secret) {
     }
 }
 
-async function getCredential(credKey) {
+async function _getKeychainCredential(credKey) {
     await _trustRingReady;
     if(!window.__IS_NATIVE_SHELL__){
         throw new Error("Phoenix API key can only be get in native shell!");
@@ -266,7 +269,7 @@ async function getCredential(credKey) {
     return AESDecryptString(encryptedKey, key, iv);
 }
 
-async function removeCredential(credKey) {
+async function _removeKeychainCredential(credKey) {
     await _trustRingReady;
     if(!window.__IS_NATIVE_SHELL__){
         throw new Error("Phoenix API key can only be removed in native shell!");
@@ -280,6 +283,250 @@ async function removeCredential(credKey) {
     if(window.__ELECTRON__) {
         return window.electronAPI.deleteCredential(credKey);
     }
+}
+
+// ---- The credential store ----
+// Credentials (login, trial grant, signature salt) are AES-GCM encrypted with the safe key and kept in
+// PhStore. The safe key is one random key for each user, and it is the only thing we keep in the OS keychain.
+// It is read once when the app starts.
+//
+// Why not keep every credential in the keychain, as we did before: a keychain call takes several ms and each
+// one runs on its own. Sign in, sign out and the checks in between sent calls that overlapped, and a save
+// could land after the delete that was sent later, which brought a signed out login back. In Windows a read
+// that overlapped a delete was seen to return the deleted value. PhStore reads and writes are immediate and
+// in order within a window, other windows are told about a change within a second or so, and the keychain is
+// out of the picture after the one read at start.
+const SAFE_KEY_NAME = Phoenix.isTestWindow ? "SAFE_KEY_TEST" : "SAFE_KEY";
+const CRED_STORE_PREFIX = "phCred_";
+const CRED_STORE_MIGRATED_KEY = "phCredMigratedFromKeychain";
+const SAFE_KEY_HEX_LENGTH = 64; // AES-256
+// The safe key is read from the keychain when the app starts. The keychain can be busy, locked or slow then,
+// so we keep trying for this long before giving up. Every credential call waits for the safe key, so this is
+// also the longest that a credential call can be held up, once, at start.
+const SAFE_KEY_GIVE_UP_AFTER_MS = 20000;
+const SAFE_KEY_RETRY_DELAY_MS = 500;
+const PHSTORE_WAIT_POLL_MS = 10;
+
+function _isValidSafeKey(safeKey) {
+    return typeof safeKey === "string" && safeKey.length === SAFE_KEY_HEX_LENGTH && /^[0-9a-f]+$/.test(safeKey);
+}
+
+function _delay(timeMs) {
+    return new Promise(resolve => setTimeout(resolve, timeMs));
+}
+
+async function _readOrCreateSafeKey() {
+    let safeKey = await _getKeychainCredential(SAFE_KEY_NAME);
+    if(!_isValidSafeKey(safeKey)) {
+        safeKey = generateRandomKeyAndIV().key;
+        await _setKeychainCredential(SAFE_KEY_NAME, safeKey);
+        // Another window may have created the key in the same moment. Use what the keychain has now,
+        // so that the windows settle on one key.
+        const storedKey = await _getKeychainCredential(SAFE_KEY_NAME);
+        if(_isValidSafeKey(storedKey)) {
+            safeKey = storedKey;
+        }
+    }
+    return safeKey;
+}
+
+function _rejectAfter(timeMs, message) {
+    let timer;
+    const promise = new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), timeMs);
+    });
+    return {promise, cancel: () => clearTimeout(timer)};
+}
+
+/**
+ * Reads the safe key from the keychain, creating it at first use. Keeps trying for SAFE_KEY_GIVE_UP_AFTER_MS,
+ * whether the keychain fails or just does not answer (Eg. a macOS keychain prompt that nobody answers).
+ * Only after that a key that lives for this run alone is used: the app works, saved credentials cannot be
+ * read and what is saved in this run cannot be read in the next, so the user has to sign in again.
+ * Never rejects.
+ */
+async function _loadSafeKey() {
+    const Metrics = window.Metrics;
+    const giveUpTime = Date.now() + SAFE_KEY_GIVE_UP_AFTER_MS;
+    let attempt = 0;
+    while(Date.now() < giveUpTime) {
+        attempt++;
+        // an attempt that does not answer is not waited on past the give up time
+        const timeout = _rejectAfter(giveUpTime - Date.now(), "Timed out reading the safe key from the keychain");
+        try {
+            return await Promise.race([_readOrCreateSafeKey(), timeout.promise]);
+        } catch (e) {
+            console.error(`Could not read the safe key from the keychain (attempt ${attempt})`, e);
+            Metrics && Metrics.countEvent(Metrics.EVENT_TYPE.AUTH, "safeKey", "retry");
+        } finally {
+            timeout.cancel();
+        }
+        if(Date.now() + SAFE_KEY_RETRY_DELAY_MS < giveUpTime) {
+            await _delay(SAFE_KEY_RETRY_DELAY_MS);
+        } else {
+            break;
+        }
+    }
+    console.error(`Safe key could not be read in ${SAFE_KEY_GIVE_UP_AFTER_MS}ms, ` +
+        "credentials will not be remembered after this run.");
+    Metrics && Metrics.countEvent(Metrics.EVENT_TYPE.AUTH, "safeKey", "Err");
+    return generateRandomKeyAndIV().key;
+}
+
+async function _waitForPhStore() {
+    // storage.js is loaded right after this module
+    while(!window.PhStore) {
+        await _delay(PHSTORE_WAIT_POLL_MS);
+    }
+    await window.PhStore.storageReadyPromise;
+    return window.PhStore;
+}
+
+function _credStoreKey(credKey) {
+    return CRED_STORE_PREFIX + credKey;
+}
+
+// The newest write or remove of each credential. Encryption is async, so a save that was asked for before a
+// remove could finish after it. Each save notes this count when it starts and is dropped if a later save or
+// remove of the same credential came in while it was encrypting. The latest request wins.
+const _credWriteCount = {};
+const _watchedCredKeys = {};
+const _credChangeListeners = [];
+
+function _watchCredential(PhStore, credKey) {
+    if(_watchedCredKeys[credKey]) {
+        return;
+    }
+    _watchedCredKeys[credKey] = true;
+    const storeKey = _credStoreKey(credKey);
+    // PhStore only takes in the changes made by other windows for the keys that are watched
+    PhStore.watchExternalChanges(storeKey);
+    PhStore.on(storeKey, (_event, changeType) => {
+        if(changeType !== PhStore.CHANGE_TYPE_EXTERNAL) {
+            return;
+        }
+        for(const listener of _credChangeListeners) {
+            try {
+                listener(credKey);
+            } catch (e) {
+                console.error("Credential change listener failed", e);
+            }
+        }
+    });
+}
+
+/**
+ * Calls the listener with the credential key when another Phoenix window saved or removed a credential.
+ * @param {function(string)} listener
+ */
+function onCredentialChangedInOtherWindow(listener) {
+    _credChangeListeners.push(listener);
+}
+
+async function _writeToCredStore(PhStore, safeKey, credKey, secret) {
+    const writeCount = _credWriteCount[credKey] = (_credWriteCount[credKey] || 0) + 1;
+    // a new nonce for every save, the same nonce must never be used twice with one key in AES-GCM
+    const nonce = generateRandomKeyAndIV().iv;
+    const encrypted = await AESEncryptString(secret, safeKey, nonce);
+    if(_credWriteCount[credKey] !== writeCount) {
+        return;
+    }
+    PhStore.setItem(_credStoreKey(credKey), {v: 1, iv: nonce, d: encrypted});
+}
+
+/**
+ * One time: takes the credentials that an older version kept in the keychain into the credential store.
+ * The marker is written before anything is read, so that a keychain that hangs or fails is not tried again
+ * at every start. The keychain entries are left as they are, an older version can still use them.
+ */
+async function _migrateFromKeychain(PhStore, safeKey) {
+    if(Phoenix.isTestWindow || PhStore.getItem(CRED_STORE_MIGRATED_KEY)) {
+        return;
+    }
+    PhStore.setItem(CRED_STORE_MIGRATED_KEY, Date.now());
+    for(const credKey of [CRED_KEY_API, CRED_KEY_PROMO, SIGNATURE_SALT_KEY]) {
+        try {
+            if(PhStore.getItem(_credStoreKey(credKey))) {
+                continue;
+            }
+            const secret = await _getKeychainCredential(credKey);
+            if(secret !== null && secret !== undefined) {
+                await _writeToCredStore(PhStore, safeKey, credKey, secret);
+            }
+        } catch (e) {
+            console.error("Could not take the saved credential from the keychain: " + credKey, e);
+        }
+    }
+}
+
+let _credStorePromise;
+/**
+ * Resolves to {PhStore, safeKey} once the credential store can be used. Never rejects.
+ */
+function _getCredStore() {
+    if(!_credStorePromise) {
+        _credStorePromise = (async () => {
+            const [PhStore, safeKey] = await Promise.all([_waitForPhStore(), _loadSafeKey()]);
+            for(const credKey of [CRED_KEY_API, CRED_KEY_PROMO, SIGNATURE_SALT_KEY]) {
+                _watchCredential(PhStore, credKey);
+            }
+            await _migrateFromKeychain(PhStore, safeKey);
+            return {PhStore, safeKey};
+        })();
+    }
+    return _credStorePromise;
+}
+
+async function setCredential(credKey, secret) {
+    if(!window.__IS_NATIVE_SHELL__){
+        throw new Error("Phoenix API key can only be set in native shell!");
+    }
+    if(!credKey){
+        throw new Error("credKey is required to set credential!");
+    }
+    const {PhStore, safeKey} = await _getCredStore();
+    _watchCredential(PhStore, credKey);
+    const secretString = (secret === null || secret === undefined) ? "" : `${secret}`;
+    await _writeToCredStore(PhStore, safeKey, credKey, secretString);
+}
+
+async function getCredential(credKey) {
+    if(!window.__IS_NATIVE_SHELL__){
+        throw new Error("Phoenix API key can only be get in native shell!");
+    }
+    if(!credKey){
+        throw new Error("credKey is required to get credential!");
+    }
+    const {PhStore, safeKey} = await _getCredStore();
+    _watchCredential(PhStore, credKey);
+    const saved = PhStore.getItem(_credStoreKey(credKey));
+    if(!saved || typeof saved.d !== "string" || typeof saved.iv !== "string"){
+        return null;
+    }
+    try {
+        return await AESDecryptString(saved.d, safeKey, saved.iv);
+    } catch (e) {
+        // saved with another safe key, or changed by hand. Same as not saved.
+        console.error("Saved credential cannot be read, ignoring it: " + credKey);
+        return null;
+    }
+}
+
+/**
+ * Removes a saved credential. Removing one that is not there is not an error.
+ */
+async function removeCredential(credKey) {
+    if(!window.__IS_NATIVE_SHELL__){
+        throw new Error("Phoenix API key can only be removed in native shell!");
+    }
+    if(!credKey){
+        throw new Error("credKey is required to remove credential!");
+    }
+    const {PhStore} = await _getCredStore();
+    _watchCredential(PhStore, credKey);
+    // drops any save of this credential that is still encrypting
+    _credWriteCount[credKey] = (_credWriteCount[credKey] || 0) + 1;
+    PhStore.removeItem(_credStoreKey(credKey));
 }
 
 let _dismatled = false;
@@ -341,32 +588,15 @@ async function reinstallCreds() {
     if(!window.__IS_NATIVE_SHELL__){
         throw new Error("reinstallCreds can only be called in native shell!");
     }
-    // Read current credential values
-    const apiKey = await getCredential(CRED_KEY_API);
-    const promoKey = await getCredential(CRED_KEY_PROMO);
-    const saltKey = await getCredential(SIGNATURE_SALT_KEY);
-
-    // Remove credentials from keychain
-    if(apiKey) {
-        await removeCredential(CRED_KEY_API);
+    // The safe key is the only thing we keep in the keychain. Remove and save it again so that the keychain
+    // item belongs to the app as it is signed now.
+    const {safeKey} = await _getCredStore();
+    try {
+        await _removeKeychainCredential(SAFE_KEY_NAME);
+    } catch (e) {
+        // nothing to remove
     }
-    if(promoKey) {
-        await removeCredential(CRED_KEY_PROMO);
-    }
-    if(saltKey) {
-        await removeCredential(SIGNATURE_SALT_KEY);
-    }
-
-    // Re-set credentials to refresh keychain access
-    if(apiKey) {
-        await setCredential(CRED_KEY_API, apiKey);
-    }
-    if(promoKey) {
-        await setCredential(CRED_KEY_PROMO, promoKey);
-    }
-    if(saltKey) {
-        await setCredential(SIGNATURE_SALT_KEY, saltKey);
-    }
+    await _setKeychainCredential(SAFE_KEY_NAME, safeKey);
 
     const currentVersion = Phoenix.metadata.version;
     await setCredential(VERSION_PORTER_KEY, currentVersion);
@@ -513,6 +743,7 @@ window.KernalModeTrust = {
     setCredential,
     getCredential,
     removeCredential,
+    onCredentialChangedInOtherWindow,
     AESEncryptString,
     AESDecryptString,
     generateRandomKeyAndIV,
