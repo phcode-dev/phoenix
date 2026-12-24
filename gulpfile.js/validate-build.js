@@ -43,7 +43,7 @@ const PROD_MAX_TOTAL_SIZE_MB = 103;
 // grows - don't pad it large, so unexpected size jumps still get caught.
 const LARGE_FILE_LIST_PROD = {
     'dist/brackets.js': 14.5, // this is the full minified file itself renamed in prod (~13.5 MB + 1 MB margin)
-    'dist/phoenix/virtualfs.js.map': 3,
+    'dist/phoenix/virtualfs.js.map': 4, // 3.09 MB with @phcode/fs 5 + ~1 MB margin
     'dist/thirdparty/harper/harper.wasm': 21
 };
 
