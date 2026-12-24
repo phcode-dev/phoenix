@@ -149,7 +149,9 @@ function makeJSDist() {
         "!src/LiveDevelopment/BrowserScripts/RemoteFunctions.js",
         "!src/extensionsIntegrated/phoenix-pro/onboarding/**/*",
         "!src/extensionsIntegrated/phoenix-pro/unit-tests/**/*",
-        "!src/mdViewer/**/*"])
+        "!src/mdViewer/**/*",
+        // already minified by @phcode/fs, and has syntax that this minifier cannot parse. see makeNonMinifyDist
+        "!src/phoenix/virtualfs.js"])
         .pipe(minify({
             ext:{
                 min:'.js'
@@ -185,7 +187,8 @@ function makeNonMinifyDist() {
         "src/LiveDevelopment/BrowserScripts/RemoteFunctions.js",
         "src/extensionsIntegrated/phoenix-pro/onboarding/**/*",
         "src/extensionsIntegrated/phoenix-pro/unit-tests/**/*",
-        "src/mdViewer/**/*"], {...copyOptions, base: 'src'})
+        "src/mdViewer/**/*",
+        "src/phoenix/virtualfs.js"], {...copyOptions, base: 'src'})
         .pipe(dest('dist'));
 }
 
