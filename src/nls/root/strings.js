@@ -2158,6 +2158,8 @@ define({
     "SPELL_GRAMMAR_FIX": "Show typo fixes",
     "SPELL_GRAMMAR_NEXT": "Go to next typo",
     "SPELL_GRAMMAR_PREVIOUS": "Go to previous typo",
+    "SPELL_GRAMMAR_STEP_COUNT": "Typo {0} of {1}",
+    "SPELL_GRAMMAR_STEP_LEFT": "{0} left",
     "SPELL_GRAMMAR_FIX_FOR": "{0}: {1}",
     "SPELL_GRAMMAR_SUGGESTIONS": "Suggestions",
     "SPELL_GRAMMAR_UNKNOWN_WORD": "Unknown word “{0}”",
@@ -2267,6 +2269,8 @@ define({
     "SPELL_GRAMMAR_CHECK_COMMENTS_HINT": "Spelling and grammar in comments, doc comments and docstrings.",
     "SPELL_GRAMMAR_CHECK_STRINGS": "Strings",
     "SPELL_GRAMMAR_CHECK_STRINGS_HINT": "Spelling in strings. Paths, links, imports and placeholders are left out.",
+    "SPELL_GRAMMAR_SCROLLBAR_MARKS": "Show typos on the scrollbar",
+    "SPELL_GRAMMAR_SCROLLBAR_MARKS_HINT": "Mark where the typos of a file are along its scrollbar.",
     "SPELL_GRAMMAR_RULES_OFF": "Turned-off rules",
     "SPELL_GRAMMAR_RULES_OFF_HINT": "Grammar checks you turned off. Turn one back on to check for it again.",
     "SPELL_GRAMMAR_RULES_OFF_SCOPE_HINT": "Turned-off rules stay off in all your projects.",
@@ -2374,6 +2378,7 @@ define({
     "DESCRIPTION_SPELL_GRAMMAR_CHECK": "true to let Typos check spelling and grammar in text, Markdown and the comments and strings of code, false to turn the checker off completely. Its suggestions and fixes need Phoenix Pro.",
     "DESCRIPTION_SPELL_GRAMMAR_CHECK_COMMENTS": "true to check spelling and grammar in the comments of code, doc comments and Python docstrings included, false to leave them alone. Set it in a project's .phcode.json to choose for that project only.",
     "DESCRIPTION_SPELL_GRAMMAR_CHECK_STRINGS": "true to check spelling in the strings of code, false to leave them alone. Paths, links, imports, placeholders and other technical text are never checked. Set it in a project's .phcode.json to choose for that project only.",
+    "DESCRIPTION_SPELL_GRAMMAR_SCROLLBAR_MARKS": "true to mark where the typos of a file are along its scrollbar, false to hide the marks.",
     "DESCRIPTION_SPELL_GRAMMAR_LANGUAGES": "Languages Typos checks text in, as language tags like \"en-US\", \"en-GB\", \"de-DE\" or \"fr-FR\". Each paragraph is checked in the one it is written in. Until it is set, Typos checks in the English of your system or browser language. Set it in a project's .phcode.json to give the project its own languages.",
 
     // Emmet
