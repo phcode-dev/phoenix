@@ -798,6 +798,8 @@ define(function (require, exports, module) {
         if (options?.focus && !_testWindow.document.hasFocus()) {
             if (window.__TAURI__ && !document.hasFocus()) {
                 await window.__TAURI__.window.appWindow.setFocus();
+            } else if (window.__ELECTRON__ && !document.hasFocus()) {
+                await window.electronAPI.focusWindow();
             }
             _testWindow.focus();
             await awaitsFor(() => _testWindow.document.hasFocus(), "keyboard focus in the test window", 5000);
