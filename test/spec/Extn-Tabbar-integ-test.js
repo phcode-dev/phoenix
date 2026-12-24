@@ -3606,12 +3606,14 @@ define(function (require, exports, module) {
                     "Open file in second pane"
                 );
 
-                // Wait for both tab bars to appear
+                // Wait for both tab bars to show their one file. The tab bars are redrawn a moment after the
+                // change, so until then they can still show the tabs of the test before this one.
                 await awaitsFor(
                     function () {
-                        return isTabBarVisible("first-pane") && isTabBarVisible("second-pane");
+                        return isTabBarVisible("first-pane") && isTabBarVisible("second-pane") &&
+                            getPaneTabCount("first-pane") === 1 && getPaneTabCount("second-pane") === 1;
                     },
-                    "Both tab bars to appear"
+                    "Both tab bars to show their one open file"
                 );
 
                 // Verify both tab bars are visible
@@ -3632,12 +3634,14 @@ define(function (require, exports, module) {
                     "Open file in first pane"
                 );
 
-                // Wait for the first tab bar to appear
+                // Wait for the first tab bar to show just this file. The tab bars are redrawn a moment after
+                // the change, so until then they can still show the tabs of the test before this one.
                 await awaitsFor(
                     function () {
-                        return isTabBarVisible("first-pane");
+                        return isTabBarVisible("first-pane") && getPaneTabCount("first-pane") === 1 &&
+                            !isTabBarVisible("second-pane");
                     },
-                    "First tab bar to appear"
+                    "First tab bar to show the one open file"
                 );
 
                 // Verify first tab bar is visible and second is not
@@ -3656,12 +3660,14 @@ define(function (require, exports, module) {
                     "Open file in first pane"
                 );
 
-                // Wait for the first tab bar to appear
+                // Wait for the first tab bar to show just this file. The tab bars are redrawn a moment after
+                // the change, so until then they can still show the tabs of the test before this one.
                 await awaitsFor(
                     function () {
-                        return isTabBarVisible("first-pane");
+                        return isTabBarVisible("first-pane") && getPaneTabCount("first-pane") === 1 &&
+                            !isTabBarVisible("second-pane");
                     },
-                    "First tab bar to appear"
+                    "First tab bar to show the one open file"
                 );
 
                 // Verify first tab bar is visible and second is not
@@ -3710,12 +3716,14 @@ define(function (require, exports, module) {
                     "Open file in second pane"
                 );
 
-                // Wait for both tab bars to appear
+                // Wait for both tab bars to show their one file. The tab bars are redrawn a moment after the
+                // change, so until then they can still show the tabs of the test before this one.
                 await awaitsFor(
                     function () {
-                        return isTabBarVisible("first-pane") && isTabBarVisible("second-pane");
+                        return isTabBarVisible("first-pane") && isTabBarVisible("second-pane") &&
+                            getPaneTabCount("first-pane") === 1 && getPaneTabCount("second-pane") === 1;
                     },
-                    "Both tab bars to appear"
+                    "Both tab bars to show their one open file"
                 );
 
                 // Verify both tab bars are visible
