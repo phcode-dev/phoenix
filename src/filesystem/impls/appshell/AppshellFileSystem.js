@@ -446,7 +446,10 @@ define(function (require, exports, module) {
     function readdir(path, callback) {
         console.log('readdir: ', path);
         path = _normalise_path(path);
-        appshell.fs.readdir(path, {withFileTypes: true}, function (err, stats) {
+        // We need the stats of each entry. `withFileStats` gives that from @phcode/fs 5.x on. In 4.x and earlier it was
+        // `withFileTypes` that gave stats, in 5.x that gives only the name and type. With both set, all versions
+        // give stats.
+        appshell.fs.readdir(path, {withFileTypes: true, withFileStats: true}, function (err, stats) {
             if (err) {
                 callback(_mapError(err));
                 return;
