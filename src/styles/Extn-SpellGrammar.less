@@ -2205,7 +2205,7 @@
         min-width: 0;
     }
 
-    .typos-check-group-off .typos-check {
+    .typos-check:has(.typos-switch:disabled) {
         opacity: 0.5;
         cursor: default;
     }
@@ -2427,6 +2427,36 @@
 
 .dark .tickmark-track .tickmark.typos-language-tick-current {
     --mark-color: #d2a8ff;
+}
+
+.CodeMirror > .typos-scroll-marks {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: @z-index-cm-max;
+    width: 2px;
+    contain: strict;
+    pointer-events: none;
+
+    i {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        background-color: @editor-underline-spelling;
+    }
+
+    .typos-scroll-grammar {
+        background-color: @editor-underline-info;
+    }
+}
+
+.CodeMirror > .typos-stepper {
+    position: absolute;
+    top: 8px;
+    right: 20px;
+    z-index: @z-index-cm-max;
+    cursor: default;
 }
 
 .CodeMirror .typos-focus-ring {
@@ -2688,7 +2718,8 @@
     }
 }
 
-.typos-card {
+.typos-card,
+.typos-stepper {
     --typos-pop: #f7f7f7;
     --typos-edge: rgba(0, 0, 0, 0.16);
     --typos-label: rgba(0, 0, 0, 0.85);
@@ -2778,6 +2809,48 @@
         width: 1px;
         margin: 3px 2px;
         background-color: var(--typos-line);
+    }
+
+    .typos-stepper-kind {
+        flex: none;
+        width: 6px;
+        height: 6px;
+        margin-left: 6px;
+        border-radius: 50%;
+        background-color: @editor-underline-spelling;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .typos-stepper-grammar {
+        background-color: @editor-underline-info;
+    }
+
+    .typos-stepper-count {
+        padding: 0 3px 0 5px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .typos-stepper-step {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+
+        &:disabled {
+            opacity: 0.4;
+        }
+    }
+
+    .typos-stepper-key {
+        margin: 0 4px 0 3px;
+        padding: 0 5px;
+        border: 1px solid var(--typos-line);
+        border-radius: 4px;
+        color: var(--typos-quiet);
+        font-size: 11px;
+        line-height: 16px;
     }
 
     .typos-ask-ai .ai-sparkles-icon {
