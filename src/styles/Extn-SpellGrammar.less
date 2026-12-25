@@ -130,6 +130,7 @@
         box-sizing: border-box;
         height: 38px;
         padding: 0 10px 0 14px;
+        overflow: hidden;
         border-bottom: 0.5px solid var(--typos-edge);
         background-color: var(--typos-bar);
         user-select: none;
@@ -1036,7 +1037,7 @@
         box-shadow: none;
         color: var(--typos-quiet);
         font-size: 13px;
-        line-height: 20px;
+        line-height: 24px;
         text-align: start;
         white-space: nowrap;
         cursor: pointer;
@@ -1068,14 +1069,12 @@
         text-overflow: ellipsis;
 
         mark {
-            padding-bottom: @editor-wave-gap;
-            color: var(--typos-label);
-            .editor-wavy-underline(@editor-underline-spelling);
-        }
-    }
+            color: inherit;
 
-    .typos-detail[data-type="grammar"] .typos-place-text mark {
-        .editor-wavy-underline(@editor-underline-info);
+            &.typos-own {
+                color: var(--typos-label);
+            }
+        }
     }
 
     .typos-detail-actions {
@@ -1318,7 +1317,6 @@
             color: var(--typos-quiet);
 
             mark {
-                padding-bottom: 0;
                 background: none;
                 color: var(--typos-label);
             }
@@ -2843,6 +2841,14 @@
     }
 }
 
+.typos-side-count {
+    margin-left: auto;
+    padding-left: 18px;
+    opacity: 0.55;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
 .typos-info {
     display: inline-grid;
     flex: none;
@@ -3080,6 +3086,11 @@
             padding-left: 18px;
             color: var(--typos-faint);
             font-size: 9px;
+        }
+
+        .typos-side-count + .fa-chevron-right {
+            margin-left: 0;
+            padding-left: 0;
         }
 
         .typos-key {
@@ -3566,6 +3577,7 @@
     }
 
     .typos-menu-label {
+        flex: 1;
         min-width: 0;
     }
 
