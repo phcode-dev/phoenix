@@ -19,7 +19,7 @@
  *
  */
 
-/*global describe, it, expect, beforeEach, afterEach, fs, path, jasmine, expectAsync*/
+/*global describe, it, expect, beforeEach, afterEach, fs, path, jasmine, expectAsync, awaitsFor*/
 
 define(function (require, exports, module) {
     // Platform detection
@@ -310,6 +310,19 @@ define(function (require, exports, module) {
             // Note: emitToAllWindows excludes the sender, so we test cross-window communication
             // using spawned windows that emit PLATFORM_API_WORKING event
 
+            // Opening a window took about 20 seconds in the macOS Intel CI machines right after the spec
+            // that opens 25 of them, which is over the default 15 second limit of a spec.
+            const WINDOW_EVENT_SPEC_TIMEOUT_MS = 90000;
+
+            /** Opens a window and logs how long that took, to tell a slow machine from a stuck spec. */
+            async function _openWindowTimed(url) {
+                const startedAt = performance.now();
+                const win = await Phoenix.app.openURLInPhoenixWindow(url);
+                console.log(`Inter-window event spec: window ${win.label} opened in ` +
+                    `${Math.round(performance.now() - startedAt)}ms`);
+                return win;
+            }
+
             it("Should receive events from spawned windows using unified API", async function () {
                 let eventReceived = false;
                 let receivedPayload = null;
@@ -326,18 +339,16 @@ define(function (require, exports, module) {
                 pathParts[pathParts.length - 1] = platform.getTestHtmlPath();
                 currentURL.pathname = pathParts.join('/');
 
-                const win = await Phoenix.app.openURLInPhoenixWindow(currentURL.href);
+                const win = await _openWindowTimed(currentURL.href);
                 expect(win.label.startsWith("extn-")).toBeTrue();
 
                 // Wait for the spawned window to emit the event
-                await new Promise(resolve => setTimeout(resolve, 1000));
-
-                expect(eventReceived).toBeTrue();
+                await awaitsFor(() => eventReceived, "the spawned window to send its event", 10000);
                 expect(receivedPayload).toBeDefined();
 
                 unlisten();
                 await platform.closeWindow(win);
-            });
+            }, WINDOW_EVENT_SPEC_TIMEOUT_MS);
 
             it("Should unlisten properly and not receive events after unlisten", async function () {
                 let callCount = 0;
@@ -354,9 +365,8 @@ define(function (require, exports, module) {
                 pathParts[pathParts.length - 1] = platform.getTestHtmlPath();
                 currentURL.pathname = pathParts.join('/');
 
-                const win1 = await Phoenix.app.openURLInPhoenixWindow(currentURL.href);
-                await new Promise(resolve => setTimeout(resolve, 1000));
-                expect(callCount).toBeGreaterThanOrEqual(1);
+                const win1 = await _openWindowTimed(currentURL.href);
+                await awaitsFor(() => callCount >= 1, "the first window to send its event", 10000);
                 const countAfterFirst = callCount;
 
                 // Unlisten
@@ -364,13 +374,21 @@ define(function (require, exports, module) {
                 await new Promise(resolve => setTimeout(resolve, 100));
 
                 // Spawn second window - should NOT receive event
-                const win2 = await Phoenix.app.openURLInPhoenixWindow(currentURL.href);
-                await new Promise(resolve => setTimeout(resolve, 1000));
+                // openURLInPhoenixWindow comes back when the page has loaded, and the page sends its
+                // event while it loads: wait for a listener of our own to see it, so that we know the
+                // event of the second window is over.
+                let secondWindowEventSeen = false;
+                const unlistenSecond = Phoenix.app.onWindowEvent('PLATFORM_API_WORKING', () => {
+                    secondWindowEventSeen = true;
+                });
+                const win2 = await _openWindowTimed(currentURL.href);
+                await awaitsFor(() => secondWindowEventSeen, "the second window to send its event", 10000);
+                unlistenSecond();
                 expect(callCount).toEqual(countAfterFirst); // Count should not increase
 
                 await platform.closeWindow(win1);
                 await platform.closeWindow(win2);
-            });
+            }, WINDOW_EVENT_SPEC_TIMEOUT_MS);
 
             it("Should not throw when emitting events", async function () {
                 // Basic sanity test that emit APIs don't throw
