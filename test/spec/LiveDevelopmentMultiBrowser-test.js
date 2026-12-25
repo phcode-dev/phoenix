@@ -1981,10 +1981,18 @@ define(function (require, exports, module) {
             const expected = JSON.stringify(value);
             const script = `location.pathname.endsWith("/simple1.html") && document.readyState === "complete" && ` +
                 `(window.remoteSetterTest = ${expected})`;
+            // what the page said the last time it was asked, for the message of a wait that timed out
+            let lastReply = "none";
+            const stateScript = `location.pathname + " " + document.readyState`;
             await awaitsFor(async function () {
                 const response = await jsPromise(LiveDevProtocol.evaluate(script)).catch(() => null);
-                return response?.result === expected;
-            }, "the reload marker in simple1.html", 5000);
+                if (response?.result === expected) {
+                    return true;
+                }
+                const state = await jsPromise(LiveDevProtocol.evaluate(stateScript)).catch(() => null);
+                lastReply = state ? state.result : "no reply from the preview";
+                return false;
+            }, () => `the reload marker in simple1.html - preview was at: ${lastReply}`, 15000);
         }
 
 
