@@ -184,6 +184,25 @@ Returns a native absolute path to the module folder.
 WARNING: unlike most paths in Brackets, this path EXCLUDES the trailing "/".
 
 **Kind**: global function  
+<a name="looksMinified"></a>
+
+## looksMinified(text, filePathOrName) ⇒ <code>boolean</code>
+Whether a file is minified or otherwise built for a machine to read: code that nobody edits by
+hand, and that features which read or show code line by line should leave alone.
+
+It goes by the name of the file and by its text, and either can be left out. A name such as
+`jquery.min.js`, `app.min.css` or `app.js.map` says so by itself. Text says so when its lines are
+very long on average, as in a bundle with no such name. Files of prose (Markdown, plain text and
+the like) are never judged by their text, as a paragraph there is often one long line.
+
+**Kind**: global function  
+**Returns**: <code>boolean</code> - true if the file looks minified  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| text | <code>string</code> | The text of the file, or null to go by the name alone |
+| filePathOrName | <code>string</code> | Full path or bare name of the file, or null to go by the text alone |
+
 <a name="getFileExtension"></a>
 
 ## getFileExtension(fullPath) ⇒ <code>string</code>
