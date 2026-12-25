@@ -877,6 +877,100 @@ define(function (require, exports, module) {
                     expect(editor.getInlineWidgets().length).toBe(0);
                 }, 60000);
 
+            it("closes on Escape the docs of the line of the cursor, on Shift-Escape all, and brings them back",
+                async function () {
+                    const editor = EditorManager.getCurrentFullEditor();
+                    const ESCAPE = 27;
+                    // what the editor takes its keys from
+                    const keyTarget = testWindow.$(editor.getRootElement()).find("textarea")[0];
+                    const pressEscape = () => SpecRunnerUtils.simulateKeyEvent(ESCAPE, "keydown", keyTarget);
+                    const pressShiftEscape = () => SpecRunnerUtils.simulateKeyEvent(ESCAPE, "keydown", keyTarget,
+                        {shiftKey: true});
+                    // Quick Docs at a place, again until one more of them is open than there was
+                    const openOneMoreAt = async function (line, ch) {
+                        const before = editor.getInlineWidgets().length;
+                        await awaitsFor(async function () {
+                            if (editor.getInlineWidgets().length > before) {
+                                return true;
+                            }
+                            editor.setCursorPos(line, ch);
+                            await new Promise(function (resolve) {
+                                CommandManager.execute(Commands.TOGGLE_QUICK_DOCS).always(resolve);
+                            });
+                            return editor.getInlineWidgets().length > before;
+                        }, "Quick Docs to open at " + line, 30000, 500);
+                    };
+                    const linesWithDocs = () => editor.getInlineWidgets()
+                        .map(widget => editor._getInlineWidgetLineNumber(widget)).sort((a, b) => a - b);
+                    const awaitDocsAt = (lines) => awaitsFor(
+                        () => JSON.stringify(linesWithDocs()) === JSON.stringify(lines),
+                        "docs at the lines " + lines, 20000);
+
+                    await openOneMoreAt(23, 2);
+                    await openOneMoreAt(11, 2);
+                    await openOneMoreAt(8, 2);
+                    expect(linesWithDocs()).toEqual([8, 11, 23]);
+
+                    // Escape on a line that has docs closes those, and leaves the others open
+                    editor.setCursorPos(11, 2);
+                    pressEscape();
+                    expect(linesWithDocs()).toEqual([8, 23]);
+
+                    // Escape again with the cursor not moved brings them back, the cursor stays
+                    pressEscape();
+                    await awaitDocsAt([8, 11, 23]);
+                    await awaitsFor(() => editor.getCursorPos().line === 11 && editor.getCursorPos().ch === 2,
+                        "the cursor to be back where it was");
+                    expect(editor.getFocusedInlineWidget()).toBeFalsy();
+
+                    // once the cursor has moved, also back to the same place, they stay closed
+                    pressEscape();
+                    expect(linesWithDocs()).toEqual([8, 23]);
+                    editor.setCursorPos(12, 0);
+                    editor.setCursorPos(11, 2);
+                    expect(editor._canReopenInlineWidgetsOnEscape(false)).toBeFalse();
+                    pressEscape();
+                    expect(linesWithDocs()).toEqual([8, 23]);
+
+                    // on a line with no docs Escape closes nothing
+                    editor.setCursorPos(12, 0);
+                    pressEscape();
+                    expect(linesWithDocs()).toEqual([8, 23]);
+                    expect(editor.canConsumeShiftEscapeKeyEvent()).toBeFalse();
+
+                    // Shift-Escape on a line that has docs closes all of them, and again brings all back
+                    // the key goes to the editor that has the focus
+                    editor.focus();
+                    await awaitsFor(() => !!EditorManager.getFocusedEditor(), "the editor to have the focus");
+                    editor.setCursorPos(8, 2);
+                    pressShiftEscape();
+                    expect(linesWithDocs()).toEqual([]);
+                    // Escape does not bring back what Shift-Escape closed
+                    pressEscape();
+                    expect(editor._canReopenInlineWidgetsOnEscape(true)).toBeTrue();
+                    pressShiftEscape();
+                    await awaitDocsAt([8, 23]);
+                    await awaitsFor(() => editor.getCursorPos().line === 8 && editor.getCursorPos().ch === 2,
+                        "the cursor to be back where it was");
+
+                    // Shift with a click on the close button of one closes all too, and Shift-Escape
+                    // brings them back
+                    const shiftClick = testWindow.$.Event("click", {shiftKey: true});
+                    testWindow.$(editor.getInlineWidgets()[0].htmlContent).find(".close").trigger(shiftClick);
+                    expect(linesWithDocs()).toEqual([]);
+                    editor.focus();
+                    pressShiftEscape();
+                    await awaitDocsAt([8, 23]);
+
+                    // and a click alone closes the one
+                    testWindow.$(editor.getInlineWidgets()[0].htmlContent).find(".close").click();
+                    await awaitsFor(() => editor.getInlineWidgets().length === 1, "one of the two to close");
+
+                    editor.setCursorPos(editor._getInlineWidgetLineNumber(editor.getInlineWidgets()[0]), 2);
+                    pressShiftEscape();
+                    expect(linesWithDocs()).toEqual([]);
+                }, 90000);
+
             it("shows the signature of a name that has no comment", async function () {
                 const widget = await _quickDocsAt(11, 2);
                 const $docs = widget.$htmlContent.find(".lsp-quick-docs-scroller");

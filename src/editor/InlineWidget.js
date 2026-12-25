@@ -25,7 +25,13 @@ define(function (require, exports, module) {
     // Load dependent modules
     var EditorManager       = require("editor/EditorManager"),
         EventDispatcher     = require("utils/EventDispatcher"),
-        KeyEvent            = require("utils/KeyEvent");
+        KeyEvent            = require("utils/KeyEvent"),
+        StringUtils         = require("utils/StringUtils"),
+        Strings             = require("strings");
+
+    // key names, the same in every language
+    const KEY_CLOSE = "Esc",
+        KEY_CLOSE_ALL = "Shift+Esc";
 
     /**
      * @constructor
@@ -43,19 +49,44 @@ define(function (require, exports, module) {
 
         // create the close button
         this.$closeBtn = this.$htmlContent.find(".close");
+        this.$closeBtn.attr("title",
+            StringUtils.format(Strings.INLINE_WIDGET_CLOSE_TITLE, KEY_CLOSE, KEY_CLOSE_ALL));
         this.$closeBtn.click(function (e) {
-            self.close();
+            if (e.shiftKey) {
+                self._closeAllOfHost();
+            } else {
+                self.close();
+            }
             e.stopImmediatePropagation();
         });
 
         this.$htmlContent.on("keydown", function (e) {
             if (e.keyCode === KeyEvent.DOM_VK_ESCAPE) {
-                self.close();
+                if (e.shiftKey) {
+                    self._closeAllOfHost();
+                } else {
+                    self.close();
+                }
                 e.stopImmediatePropagation();
             }
         });
     }
     InlineWidget.prototype.htmlContent = null;
+
+    /**
+     * Closes all the inline widgets of the host editor, this one too: Shift with a click on the close
+     * button, or with Escape. The host editor brings them back on Shift-Escape while its cursor stays.
+     * @private
+     */
+    InlineWidget.prototype._closeAllOfHost = function () {
+        const hostEditor = this.hostEditor;
+        if (!hostEditor) {
+            this.close();
+            return;
+        }
+        hostEditor._closeInlineWidgetsByEscape(hostEditor.getInlineWidgets(), true);
+        hostEditor.focus();
+    };
     InlineWidget.prototype.$htmlContent = null;
     InlineWidget.prototype.id = null;
     InlineWidget.prototype.hostEditor = null;
