@@ -112,8 +112,14 @@ window.deferredToPromise = jsPromise;
  */
 function awaitsFor(pollFn, _timeoutMessageOrMessageFn, timeoutms = 2000, pollInterval = 30){
     if(typeof  _timeoutMessageOrMessageFn === "number"){
+        // the older form awaitsFor(pollFn, timeoutms, [pollInterval]). The poll interval used to be set to the
+        // timeout here, so such a call looked once and then slept for the whole timeout before it looked again.
+        const givenPollInterval = arguments.length > 2 && typeof arguments[2] === "number" ? arguments[2] : 30;
+        const messageGivenLast = typeof arguments[2] === "string" ? arguments[2] : null;
         timeoutms = _timeoutMessageOrMessageFn;
-        pollInterval = timeoutms;
+        pollInterval = givenPollInterval;
+        // some callers give the message last: awaitsFor(pollFn, timeoutms, message)
+        _timeoutMessageOrMessageFn = messageGivenLast || `a condition, for ${timeoutms}ms`;
     }
     if(!(typeof  timeoutms === "number" && typeof  pollInterval === "number")){
         throw new Error("awaitsFor: invalid parameters when awaiting for " + _timeoutMessageOrMessageFn);
