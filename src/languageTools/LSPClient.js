@@ -167,7 +167,11 @@ define(function (require, exports, module) {
             return null;
         }
         const uri = loc.uri || loc.targetUri;
-        const range = loc.range || loc.targetSelectionRange || loc.targetRange;
+        // A LocationLink (the client says it takes them, for Quick Edit) has the range of the whole
+        // definition in targetRange, which is what the range of a plain Location is with the servers
+        // in use. Taking it first keeps jump to definition where it was: at the start of the
+        // definition, not on its name.
+        const range = loc.range || loc.targetRange || loc.targetSelectionRange;
         if (!uri || !range) {
             return null;
         }
