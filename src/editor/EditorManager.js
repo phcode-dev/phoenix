@@ -228,11 +228,13 @@ define(function (require, exports, module) {
      * @return {$.Promise} a promise that will be resolved when an InlineWidget
      *      is created or rejected if no inline providers have offered one.
      */
-    function _openInlineWidget(editor, providers, defaultErrorMsg) {
+    function _openInlineWidget(editor, providers, defaultErrorMsg, atPos) {
         PerfUtils.markStart(PerfUtils.INLINE_WIDGET_OPEN);
 
         // Run through inline-editor providers until one responds
-        var pos = editor.getCursorPos(),
+        // atPos: a place to open at again, with no message if nothing opens
+        var pos = atPos || editor.getCursorPos(),
+            silent = !!atPos,
             inlinePromise,
             i,
             result = new $.Deferred(),
@@ -266,6 +268,11 @@ define(function (require, exports, module) {
         // If one of them will provide a widget, show it inline once ready
         if (inlinePromise) {
             inlinePromise.done(function (inlineWidget) {
+                // how the editor opens it again, if Escape closed it by accident
+                inlineWidget.openedAtPos = {line: pos.line, ch: pos.ch};
+                inlineWidget.reopenAt = function (reopenPos) {
+                    return _openInlineWidget(editor, providers, defaultErrorMsg, reopenPos);
+                };
                 editor.addInlineWidget(pos, inlineWidget).done(function () {
                     PerfUtils.addMeasurement(PerfUtils.INLINE_WIDGET_OPEN);
                     result.resolve();
@@ -274,13 +281,17 @@ define(function (require, exports, module) {
                 // terminate timer that was started above
                 PerfUtils.finalizeMeasurement(PerfUtils.INLINE_WIDGET_OPEN);
                 // A provider that found out late why it has nothing to show may say so.
-                editor.displayErrorMessageAtCursor(typeof reason === "string" && reason ? reason : errorMsg);
+                if (!silent) {
+                    editor.displayErrorMessageAtCursor(typeof reason === "string" && reason ? reason : errorMsg);
+                }
                 result.reject();
             });
         } else {
             // terminate timer that was started above
             PerfUtils.finalizeMeasurement(PerfUtils.INLINE_WIDGET_OPEN);
-            editor.displayErrorMessageAtCursor(errorMsg);
+            if (!silent) {
+                editor.displayErrorMessageAtCursor(errorMsg);
+            }
             result.reject();
         }
 

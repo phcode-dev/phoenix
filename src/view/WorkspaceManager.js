@@ -885,7 +885,14 @@ define(function (require, exports, module) {
         if (!event.shiftKey) {
             return false;
         }
-        if (EditorManager.getFocusedEditor()) {
+        const focusedEditor = EditorManager.getFocusedEditor();
+        if (EditorManager.getFocusedInlineEditor() ||
+                (focusedEditor && focusedEditor.canConsumeShiftEscapeKeyEvent())) {
+            // The editor closes all its inline widgets, or brings them back: its own key map does it,
+            // or the inline widget that has the focus.
+            return true;
+        }
+        if (focusedEditor) {
             // Editor has focus — focus the panel
             let activePanel = PanelView.getActiveBottomPanel();
             if(!activePanel || !activePanel.isVisible()){

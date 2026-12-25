@@ -22,6 +22,7 @@ const Editor = brackets.getModule("editor/Editor")
         * [.document](#Editor+document) : <code>Document</code>
         * [.getInlineWidgetsBelowCursor()](#Editor+getInlineWidgetsBelowCursor) ⇒ <code>boolean</code>
         * [.canConsumeEscapeKeyEvent()](#Editor+canConsumeEscapeKeyEvent)
+        * [.canConsumeShiftEscapeKeyEvent()](#Editor+canConsumeShiftEscapeKeyEvent) ⇒ <code>boolean</code>
         * [.destroy()](#Editor+destroy)
         * [.selectAllNoScroll()](#Editor+selectAllNoScroll)
         * [.isTextSubset()](#Editor+isTextSubset) ⇒ <code>boolean</code>
@@ -264,6 +265,13 @@ Gets the inline widgets below the current cursor position or null.
 
 ### editor.canConsumeEscapeKeyEvent()
 returns true if the editor can do something an escape key event. Eg. Disable multi cursor escape
+
+**Kind**: instance method of [<code>Editor</code>](#Editor)  
+<a name="Editor+canConsumeShiftEscapeKeyEvent"></a>
+
+### editor.canConsumeShiftEscapeKeyEvent() ⇒ <code>boolean</code>
+Whether Shift-Escape has something to do in this editor: close all inline widgets, from a line that
+has one below it, or bring back those it closed, while the cursor has not moved.
 
 **Kind**: instance method of [<code>Editor</code>](#Editor)  
 <a name="Editor+destroy"></a>

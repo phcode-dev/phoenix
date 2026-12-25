@@ -317,8 +317,23 @@ define(function (require, exports, module) {
                     self.clearSelection();
                 } else if (self.hasSelection()) {
                     self.clearSelection();
-                } else {
-                    self.removeAllInlineWidgets();
+                } else if (self._getOpenInlineWidgetsBelowCursor().length) {
+                    // Only what is open below the line of the cursor: other lines keep theirs.
+                    self._closeInlineWidgetsByEscape(self._getOpenInlineWidgetsBelowCursor(), false);
+                } else if (self._canReopenInlineWidgetsOnEscape(false)) {
+                    // Escape again where it closed them, with the cursor not moved: they come back.
+                    self._reopenInlineWidgetsClosedByEscape();
+                }
+            },
+            "Shift-Esc": function (_instance) {
+                if (!self.canConsumeShiftEscapeKeyEvent()) {
+                    return CodeMirror.Pass;
+                }
+                if (self._getOpenInlineWidgetsBelowCursor().length) {
+                    // From a line that has one, all of them close.
+                    self._closeInlineWidgetsByEscape(self.getInlineWidgets(), true);
+                } else if (self._canReopenInlineWidgetsOnEscape(true)) {
+                    self._reopenInlineWidgetsClosedByEscape();
                 }
             },
             "Home": "goLineLeftSmart",
@@ -561,7 +576,126 @@ define(function (require, exports, module) {
         return (self.getSelections().length > 1) // multi cursor should go away on escape
             || (self.hasSelection()) // selection should go away on escape
             || self.getInlineWidgetsBelowCursor() // inline widget is below cursor
-            || self.getFocusedInlineWidget(); // inline widget
+            || self.getFocusedInlineWidget() // inline widget
+            || self._canReopenInlineWidgetsOnEscape(false); // escape again brings them back
+    };
+
+    /**
+     * Whether Shift-Escape has something to do in this editor: close all inline widgets, from a line that
+     * has one below it, or bring back those it closed, while the cursor has not moved.
+     * @return {boolean}
+     */
+    Editor.prototype.canConsumeShiftEscapeKeyEvent = function () {
+        return this._getOpenInlineWidgetsBelowCursor().length > 0 || this._canReopenInlineWidgetsOnEscape(true);
+    };
+
+    /**
+     * The inline widgets that are open below the line of the cursor. A widget that is closing, and is
+     * still there to be seen until its animation is over, is not one of them.
+     * @private
+     * @return {Array<InlineWidget>}
+     */
+    Editor.prototype._getOpenInlineWidgetsBelowCursor = function () {
+        const self = this;
+        const line = self.getCursorPos().line;
+        return self.getInlineWidgets().filter(function (inlineWidget) {
+            return self._getInlineWidgetLineNumber(inlineWidget) === line;
+        });
+    };
+
+    /**
+     * Closes inline widgets for Escape or Shift-Escape, and keeps how to open them again, for the same
+     * key pressed again while the cursor stays where it is.
+     * @private
+     * @param {Array<InlineWidget>} inlineWidgets
+     * @param {boolean} all true for Shift-Escape, which closes all of them
+     */
+    Editor.prototype._closeInlineWidgetsByEscape = function (inlineWidgets, all) {
+        const self = this;
+        const reopeners = [];
+        [].concat(inlineWidgets).forEach(function (inlineWidget) {
+            if (typeof inlineWidget.reopenAt === "function") {
+                const openedAt = inlineWidget.openedAtPos || {ch: 0};
+                reopeners.push({
+                    pos: {line: self._getInlineWidgetLineNumber(inlineWidget), ch: openedAt.ch},
+                    reopenAt: inlineWidget.reopenAt
+                });
+            }
+            self.removeInlineWidget(inlineWidget);
+        });
+        const cursor = self.getCursorPos();
+        self._inlineWidgetsClosedByEscape = reopeners.length ? {
+            all: all,
+            cursor: {line: cursor.line, ch: cursor.ch},
+            reopeners: reopeners
+        } : null;
+        self.off("cursorActivity.closedByEscape");
+        if (self._inlineWidgetsClosedByEscape) {
+            // once the cursor moves they stay closed, also if it comes back to the same place
+            self.on("cursorActivity.closedByEscape", function () {
+                const now = self.getCursorPos();
+                if (now.line !== cursor.line || now.ch !== cursor.ch) {
+                    self._inlineWidgetsClosedByEscape = null;
+                    self.off("cursorActivity.closedByEscape");
+                }
+            });
+        }
+    };
+
+    /**
+     * Whether the key that closed inline widgets would now bring them back: the cursor is where it was,
+     * and nothing is selected.
+     * @private
+     * @param {boolean} all true to ask for Shift-Escape, false for Escape
+     * @return {boolean}
+     */
+    Editor.prototype._canReopenInlineWidgetsOnEscape = function (all) {
+        const closed = this._inlineWidgetsClosedByEscape;
+        if (!closed || closed.all !== all) {
+            return false;
+        }
+        const cursor = this.getCursorPos();
+        if (cursor.line !== closed.cursor.line || cursor.ch !== closed.cursor.ch || this.hasSelection()) {
+            // the cursor moved away: what was closed stays closed
+            this._inlineWidgetsClosedByEscape = null;
+            return false;
+        }
+        return true;
+    };
+
+    /**
+     * Opens again the inline widgets that Escape or Shift-Escape closed, and leaves the cursor and the
+     * focus where they are, in this editor.
+     * @private
+     * @return {Promise} resolved when all that could be opened again are open
+     */
+    Editor.prototype._reopenInlineWidgetsClosedByEscape = function () {
+        const self = this;
+        const closed = self._inlineWidgetsClosedByEscape;
+        self._inlineWidgetsClosedByEscape = null;
+        self.off("cursorActivity.closedByEscape");
+        if (!closed) {
+            return Promise.resolve();
+        }
+        const isAt = function (pos) {
+            const now = self.getCursorPos();
+            return now.line === pos.line && now.ch === pos.ch;
+        };
+        const opening = closed.reopeners.map(function (reopener) {
+            // providers read the place from the cursor too, as they are asked
+            self.setCursorPos(reopener.pos.line, reopener.pos.ch);
+            return new Promise(function (resolve) {
+                $.when(reopener.reopenAt(reopener.pos)).always(resolve);
+            });
+        });
+        // the cursor is back at once, not when they are open: by then it may be elsewhere for a reason
+        self.setCursorPos(closed.cursor.line, closed.cursor.ch);
+        return Promise.all(opening).then(function () {
+            if (isAt(closed.cursor) && self.getFocusedInlineWidget()) {
+                // an inline editor takes the focus as it opens: it stays where the key was pressed
+                self.focus();
+            }
+        });
     };
 
     Editor.prototype._doWorkingSetSync = function (event, doc) {
