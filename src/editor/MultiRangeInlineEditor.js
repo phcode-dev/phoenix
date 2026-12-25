@@ -66,10 +66,12 @@ define(function (require, exports, module) {
      */
     function SearchResultItem(rangeResult) {
         this.name = rangeResult.name;
+        this.readOnly = !!rangeResult.readOnly;
         this.textRange = new TextRange(rangeResult.document, rangeResult.lineStart, rangeResult.lineEnd);
         // this.$listItem is assigned in load()
     }
     SearchResultItem.prototype.name = null;
+    SearchResultItem.prototype.readOnly = false;
     SearchResultItem.prototype.textRange = null;
     SearchResultItem.prototype.$listItem = null;
 
@@ -85,8 +87,9 @@ define(function (require, exports, module) {
 
     /**
      * @constructor
-     * @param {Array.<{name:String,document:Document,lineStart:number,lineEnd:number}>} ranges The text
-     *      ranges to display. Results within the same file are expected to be contiguous in this array.
+     * @param {Array.<{name:String,document:Document,lineStart:number,lineEnd:number,readOnly:?boolean}>} ranges
+     *      The text ranges to display. Results within the same file are expected to be contiguous in this
+     *      array. A range with `readOnly` is shown without letting it be edited.
      * @param {?function(): $.Promise} messageCB Optional; returns a promise resolved with a message to
      *      show when no matches are available. The message should be already-escaped HTML.
      * @param {?function(range): string} labelCB Optional; returns an updated label string for the given
@@ -431,7 +434,8 @@ define(function (require, exports, module) {
             range.$listItem.addClass("selected");
 
             // Add new editor
-            this.setInlineContent(range.textRange.document, range.textRange.startLine, range.textRange.endLine);
+            this.setInlineContent(range.textRange.document, range.textRange.startLine, range.textRange.endLine,
+                { readOnly: range.readOnly });
             this.editor.focus();
 
             this._updateEditorMinHeight();

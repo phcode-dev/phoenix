@@ -1019,6 +1019,10 @@ define({
     "ERROR_CSSQUICKEDIT_UNSUPPORTEDATTR": "CSS Quick Edit: place cursor in tag, class, or id",
     "ERROR_TIMINGQUICKEDIT_INVALIDSYNTAX": "CSS Timing Function Quick Edit: invalid syntax",
     "ERROR_JSQUICKEDIT_FUNCTIONNOTFOUND": "JS Quick Edit: place cursor in function name",
+    "LSP_QUICK_EDIT_SERVER_STARTING": "Quick Edit: the language server is still starting. Try again in a moment.",
+    "LSP_QUICK_EDIT_SERVER_BUSY": "Quick Edit: the language server is still reading the project. Try again in a moment.",
+    "LSP_QUICK_EDIT_MINIFIED_FILE": "Quick Edit: the definition is in a minified file ({0})",
+    "LSP_QUICK_EDIT_BINARY_FILE": "Quick Edit: the definition is in a file that cannot be edited ({0})",
 
     // Quick Docs
     "ERROR_QUICK_DOCS_PROVIDER_NOT_FOUND": "No Quick Docs available for current cursor position",
@@ -1587,6 +1591,7 @@ define({
     "EXTENSIONS_REGISTRY_TASK_MESSAGE": "Downloading\u2026",
 
     "INLINE_EDITOR_NO_MATCHES": "No matches available.",
+    "INLINE_EDITOR_READ_ONLY": "Read only",
     "INLINE_EDITOR_HIDDEN_MATCHES": "All matches are collapsed. Expand the files listed at right to view matches.",
     "CSS_QUICK_EDIT_NO_MATCHES": "There are no existing CSS rules that match your selection.<br> Click \"New Rule\" to create one.",
     "CSS_QUICK_EDIT_NO_STYLESHEETS": "There are no stylesheets in your project.<br>Create one to add CSS rules.",

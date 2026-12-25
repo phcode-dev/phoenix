@@ -270,10 +270,11 @@ define(function (require, exports, module) {
                     PerfUtils.addMeasurement(PerfUtils.INLINE_WIDGET_OPEN);
                     result.resolve();
                 });
-            }).fail(function () {
+            }).fail(function (reason) {
                 // terminate timer that was started above
                 PerfUtils.finalizeMeasurement(PerfUtils.INLINE_WIDGET_OPEN);
-                editor.displayErrorMessageAtCursor(errorMsg);
+                // A provider that found out late why it has nothing to show may say so.
+                editor.displayErrorMessageAtCursor(typeof reason === "string" && reason ? reason : errorMsg);
                 result.reject();
             });
         } else {
@@ -407,6 +408,8 @@ define(function (require, exports, module) {
      * @param {number=} priority
      * The provider returns a promise that will be resolved with an InlineWidget, or returns a string
      * indicating why the provider cannot respond to this case (or returns null to indicate no reason).
+     * A provider that learns only later why it has nothing to show can reject its promise with a string,
+     * which is then shown at the cursor in place of the default message.
      */
     function registerInlineEditProvider(provider, priority) {
         if (priority === undefined) {
@@ -486,18 +489,19 @@ define(function (require, exports, module) {
      * @param {?{startLine:Number, endLine:Number}} range  If specified, all lines outside the given
      *      range are hidden from the editor. Range is inclusive. Line numbers start at 0.
      * @param {HTMLDivContainer} inlineContent
-     * @param  {function(inlineWidget)} closeThisInline
+     * @param {?{isReadOnly: boolean}} editorOptions  Optional. `isReadOnly` to show the content without
+     *      letting it be edited.
      *
      * @return {{content:DOMElement, editor:Editor}}
      */
-    function createInlineEditorForDocument(doc, range, inlineContent) {
+    function createInlineEditorForDocument(doc, range, inlineContent, editorOptions) {
         // Hide the container for the editor before creating it so that CodeMirror doesn't do extra work
         // when initializing the document. When we construct the editor, we have to set its text and then
         // set the (small) visible range that we show in the editor. If the editor is visible, CM has to
         // render a large portion of the document before setting the visible range. By hiding the editor
         // first and showing it after the visible range is set, we avoid that initial render.
         $(inlineContent).hide();
-        var inlineEditor = _createEditorForDocument(doc, false, inlineContent, range);
+        var inlineEditor = _createEditorForDocument(doc, false, inlineContent, range, editorOptions);
         inlineEditor._hostEditor = getCurrentFullEditor();
         $(inlineContent).show();
 

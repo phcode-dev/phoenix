@@ -58,6 +58,7 @@ define(function (require, exports, module) {
         HoverProvider           = require("languageTools/HoverProvider"),
         DocumentSync            = require("languageTools/DocumentSync"),
         DocumentHighlight       = require("languageTools/DocumentHighlight"),
+        QuickEditProvider       = require("languageTools/QuickEditProvider"),
         LanguageManager         = require("language/LanguageManager"),
         CodeHintManager         = require("editor/CodeHintManager"),
         ParameterHintsManager   = require("features/ParameterHintsManager"),
@@ -608,6 +609,51 @@ define(function (require, exports, module) {
         return _requestLocations(this, params, "textDocument/definition");
     };
 
+    /**
+     * Where the name at a position is defined, with how far each definition goes when the server says
+     * so. Quick Edit uses it: gotoDefinition gives the place of the name alone.
+     * @param {{filePath: string, cursorPos: {line: number, ch: number}}} params
+     * @return {Promise<Array<{uri: string, nameRange: Object, fullRange: ?Object}>>} `uri` is a VFS
+     *      based file URI. `fullRange` is null when the server gave a plain Location. The list is
+     *      empty when there is no definition.
+     */
+    LanguageClient.prototype.requestDefinitionExtents = async function (params) {
+        await DocumentSync.flush(this, params.filePath);
+        const result = await this._request("textDocument/definition", {
+            textDocument: { uri: this.uriForPath(params.filePath) },
+            position: _positionOf(params.cursorPos)
+        });
+        const list = Array.isArray(result) ? result : (result ? [result] : []);
+        return list.map(function (loc) {
+            const uri = loc && (loc.targetUri || loc.uri);
+            const nameRange = loc && (loc.targetSelectionRange || loc.range || loc.targetRange);
+            if (!uri || !nameRange) {
+                return null;
+            }
+            return {
+                uri: serverUriToVfsUri(uri),
+                nameRange: nameRange,
+                // only a LocationLink has it
+                fullRange: (loc.targetUri && loc.targetRange) || null
+            };
+        }).filter(Boolean);
+    };
+
+    /**
+     * The outline of a file, as DocumentSymbols (a tree) or SymbolInformation (a flat list).
+     * @param {string} vfsPath
+     * @return {Promise<?Array<Object>>} null when the server has no outlines
+     */
+    LanguageClient.prototype.requestDocumentSymbols = async function (vfsPath) {
+        if (!this.capabilities || !this.capabilities.documentSymbolProvider) {
+            return null;
+        }
+        await DocumentSync.flush(this, vfsPath);
+        return this._request("textDocument/documentSymbol", {
+            textDocument: { uri: this.uriForPath(vfsPath) }
+        });
+    };
+
     // Finds concrete implementations of the symbol at a position. Used as a fallback when
     // gotoDefinition resolves to a single canonical declaration (e.g. a base class/interface
     // method) for what is actually a polymorphic call site - see DefaultProviders.js doJumpToDef
@@ -790,7 +836,10 @@ define(function (require, exports, module) {
                     dynamicRegistration: false,
                     signatureInformation: { documentationFormat: ["markdown", "plaintext"] }
                 },
-                definition: { dynamicRegistration: false },
+                // linkSupport: the server may answer with LocationLinks, which have the range of the
+                // whole definition next to that of its name. Quick Edit shows the whole definition.
+                definition: { dynamicRegistration: false, linkSupport: true },
+                documentSymbol: { dynamicRegistration: false, hierarchicalDocumentSymbolSupport: true },
                 references: { dynamicRegistration: false },
                 publishDiagnostics: { relatedInformation: false },
                 codeAction: {
@@ -1222,6 +1271,11 @@ define(function (require, exports, module) {
         }
         return false;
     }
+
+    // One Quick Edit provider for all the servers, here and yet to be registered.
+    QuickEditProvider.init(function () {
+        return Array.from(clients.values());
+    });
 
     exports.registerLanguageServer = registerLanguageServer;
     exports.restartLanguageServer = restartLanguageServer;

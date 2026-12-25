@@ -1963,6 +1963,33 @@ a, img {
                 color: @accent-comment;
             }
         }
+
+        // A file that Quick Edit shows read only.
+        .inline-editor-read-only {
+            // The header has no line height of its own, so a second inline box in it sits above the
+            // file name. A box of a set height, moved down, puts its text on the line of the file name.
+            display: inline-block;
+            vertical-align: middle;
+            position: relative;
+            top: 4px;
+            height: 16px;
+            line-height: 16px;
+            margin-left: 12px;
+            font-family: @sansFontFamily;
+            font-size: 11px;
+            color: @bc-text-quiet;
+            // Shown only while the cursor is in this inline editor: see the rule below the header.
+            visibility: hidden;
+
+            .dark & {
+                color: @dark-bc-text-quiet;
+            }
+        }
+    }
+
+    // Read only: said while the cursor is in the inline editor, where it matters.
+    &:has(.CodeMirror-focused) .inline-editor-header .inline-editor-read-only {
+        visibility: visible;
     }
 
     .shadow {

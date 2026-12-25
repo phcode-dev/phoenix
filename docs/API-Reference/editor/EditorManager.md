@@ -37,7 +37,7 @@ to provide an inline editor before providers with lower priority.
 | Param | Type | Description |
 | --- | --- | --- |
 | provider | <code>function</code> |  |
-| [priority] | <code>number</code> | The provider returns a promise that will be resolved with an InlineWidget, or returns a string indicating why the provider cannot respond to this case (or returns null to indicate no reason). |
+| [priority] | <code>number</code> | The provider returns a promise that will be resolved with an InlineWidget, or returns a string indicating why the provider cannot respond to this case (or returns null to indicate no reason). A provider that learns only later why it has nothing to show can reject its promise with a string, which is then shown at the cursor in place of the default message. |
 
 <a name="registerInlineDocsProvider"></a>
 
@@ -68,7 +68,7 @@ any other inline widgets that might be open but don't contain Editors).
 
 <a name="createInlineEditorForDocument"></a>
 
-## createInlineEditorForDocument(doc, range, inlineContent, closeThisInline) ⇒ <code>Object</code>
+## createInlineEditorForDocument(doc, range, inlineContent, editorOptions) ⇒ <code>Object</code>
 Creates a new inline Editor instance for the given Document.
 The editor is not yet visible or attached to a host editor.
 
@@ -79,7 +79,7 @@ The editor is not yet visible or attached to a host editor.
 | doc | <code>Document</code> | Document for the Editor's content |
 | range | <code>Object</code> | If specified, all lines outside the given      range are hidden from the editor. Range is inclusive. Line numbers start at 0. |
 | inlineContent | <code>HTMLDivContainer</code> |  |
-| closeThisInline | <code>function</code> |  |
+| editorOptions | <code>Object</code> | Optional. `isReadOnly` to show the content without      letting it be edited. |
 
 <a name="focusEditor"></a>
 

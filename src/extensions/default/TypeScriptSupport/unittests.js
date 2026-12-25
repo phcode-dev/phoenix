@@ -683,6 +683,207 @@ define(function (require, exports, module) {
         // ("Change spelling to 'console'") - exactly the admitted shape. Fix application goes
         // through Editor.replaceMultipleRanges, so no editor focus is needed (unlike the code-hint
         // menu), making this runnable in an unfocused test window.
+        describe("Quick Edit through the language server", function () {
+            const minifiedLine = "export function packed(){return 1}" + ";var a=1".repeat(600) + ";\n";
+            const files = {
+                "lib.js": [
+                    "export function greet(name) {",
+                    "    const text = \"hi \" + name;",
+                    "    return text;",
+                    "}",
+                    "",
+                    "export const settings = {",
+                    "    color: \"red\",",
+                    "    size: 2",
+                    "};",
+                    "",
+                    "export class Shape {",
+                    "    area() {",
+                    "        return 1;",
+                    "    }",
+                    "}",
+                    ""
+                ].join("\n"),
+                "packed.min.js": minifiedLine,
+                "main.js": [
+                    "import { greet, settings, Shape } from \"./lib\";",
+                    "import { packed } from \"./packed.min\";",
+                    "import { outside } from \"../" + "quick-edit-outside-lib\";",
+                    "import { fromDep } from \"dep\";",
+                    "function local(value) {",
+                    "    return value + 1;",
+                    "}",
+                    "",
+                    "greet(\"you\");",
+                    "console.log(settings.color);",
+                    "new Shape();",
+                    "local(2);",
+                    "packed();",
+                    "outside();",
+                    "fromDep();",
+                    ""
+                ].join("\n")
+            };
+            // A dependency of the project, as npm installs one.
+            const depFiles = {
+                "package.json": JSON.stringify({ name: "dep", version: "1.0.0", main: "index.js", type: "module" }),
+                "index.js": "export function fromDep() {\n    return \"dep\";\n}\n"
+            };
+            const OUTSIDE_FILE = "quick-edit-outside-lib.js";
+            let projectPath, outsidePath;
+
+            beforeAll(async function () {
+                const FileSystem = testWindow.brackets.test.FileSystem;
+                const ExtensionLoader = testWindow.brackets.getModule("utils/ExtensionLoader");
+                const CodeIntelligence = await new Promise(function (resolve, reject) {
+                    ExtensionLoader.getRequireContextForExtension("TypeScriptSupport")(
+                        ["CodeIntelligence"], resolve, reject);
+                });
+                projectPath = await SpecRunnerUtils.getTempTestDirectory(testRootSpec + "js-plain", true);
+                // A file next to the project folder, so outside of the project.
+                outsidePath = path.join(path.dirname(projectPath.replace(/\/$/, "")), OUTSIDE_FILE);
+                const cfg = CodeIntelligence._configContent("jsconfig.json", null, false);
+                await jsPromise(SpecRunnerUtils.createTextFile(
+                    path.join(projectPath, "jsconfig.json"), JSON.stringify(cfg, null, 4), FileSystem));
+                for (const name of Object.keys(files)) {
+                    await jsPromise(SpecRunnerUtils.createTextFile(
+                        path.join(projectPath, name), files[name], FileSystem));
+                }
+                await jsPromise(SpecRunnerUtils.createTextFile(outsidePath,
+                    "export function outside() {\n    return \"far\";\n}\n", FileSystem));
+                const depFolder = path.join(projectPath, "node_modules", "dep");
+                await SpecRunnerUtils.ensureExistsDirAsync(depFolder);
+                for (const name of Object.keys(depFiles)) {
+                    await jsPromise(SpecRunnerUtils.createTextFile(
+                        path.join(depFolder, name), depFiles[name], FileSystem));
+                }
+                await SpecRunnerUtils.loadProjectInTestWindow(projectPath);
+            }, 30000);
+
+            beforeEach(async function () {
+                await awaitsForDone(SpecRunnerUtils.openProjectFiles(["main.js"]), "open main.js");
+            });
+
+            afterEach(async function () {
+                await awaitsForDone(CommandManager.execute(Commands.FILE_CLOSE_ALL, { _forceClose: true }),
+                    "close the Quick Edit project files");
+            });
+
+            afterAll(async function () {
+                await SpecRunnerUtils.deletePathAsync(outsidePath, true);
+                await SpecRunnerUtils.removeTempDirectory();
+            }, 30000);
+
+            /**
+             * Quick Edit at a place of main.js, again and again until an inline editor is there: right
+             * after the project opened, the server may still be reading it.
+             * @return {Promise<InlineWidget>}
+             */
+            async function _quickEditAt(line, ch) {
+                const editor = EditorManager.getCurrentFullEditor();
+                await awaitsFor(async function () {
+                    if (editor.getInlineWidgets().length) {
+                        return true;
+                    }
+                    editor.setCursorPos(line, ch);
+                    await new Promise(function (resolve) {
+                        CommandManager.execute(Commands.TOGGLE_QUICK_EDIT).always(resolve);
+                    });
+                    return editor.getInlineWidgets().length > 0;
+                }, "Quick Edit to open at " + line + ":" + ch, 30000, 500);
+                return editor.getInlineWidgets()[0];
+            }
+
+            /** The file and lines that the inline editor shows, one entry for each definition. */
+            function _shown(widget) {
+                return widget._ranges.map(function (item) {
+                    return {
+                        file: item.textRange.document.file.name,
+                        from: item.textRange.startLine,
+                        to: item.textRange.endLine
+                    };
+                });
+            }
+
+            it("opens the whole function that is defined in another file", async function () {
+                const widget = await _quickEditAt(8, 2);
+                expect(_shown(widget)).toEqual([{file: "lib.js", from: 0, to: 3}]);
+                expect(widget.editor.document.getRange({line: 0, ch: 0}, {line: 0, ch: 21}))
+                    .toBe("export function greet");
+            }, 45000);
+
+            it("opens what is not a function too: a constant and a class", async function () {
+                let widget = await _quickEditAt(9, 14);
+                expect(_shown(widget)).toEqual([{file: "lib.js", from: 5, to: 8}]);
+                await awaitsForDone(EditorManager.closeInlineWidget(EditorManager.getCurrentFullEditor(), widget),
+                    "close the first inline editor");
+                widget = await _quickEditAt(10, 6);
+                expect(_shown(widget)).toEqual([{file: "lib.js", from: 10, to: 14}]);
+            }, 60000);
+
+            it("opens a function of the same file that is defined elsewhere in it", async function () {
+                const widget = await _quickEditAt(11, 2);
+                expect(_shown(widget)).toEqual([{file: "main.js", from: 4, to: 6}]);
+            }, 45000);
+
+            it("opens a definition outside the project, and lets it be edited", async function () {
+                const widget = await _quickEditAt(13, 3);
+                expect(_shown(widget)).toEqual([{file: OUTSIDE_FILE, from: 0, to: 2}]);
+                const inlineDoc = widget.editor.document;
+                expect(inlineDoc.file.fullPath.startsWith(projectPath)).toBeFalse();
+                expect(widget.isReadOnly()).toBeFalse();
+                expect(widget.$header.find(".inline-editor-read-only").length).toBe(0);
+                inlineDoc.replaceRange("near", {line: 1, ch: 12}, {line: 1, ch: 15});
+                expect(inlineDoc.getLine(1)).toBe("    return \"near\";");
+            }, 45000);
+
+            it("opens a definition in node_modules read only, and says so", async function () {
+                const widget = await _quickEditAt(14, 3);
+                expect(_shown(widget)).toEqual([{file: "index.js", from: 0, to: 2}]);
+                expect(widget.editor.document.file.fullPath).toContain("/node_modules/dep/");
+                expect(widget.isReadOnly()).toBeTrue();
+                expect(widget.$header.find(".inline-editor-read-only").text())
+                    .toBe(testWindow.Strings.INLINE_EDITOR_READ_ONLY);
+                // the file name is still the way to the file in a full editor
+                expect(widget.$header.find(".filename").attr("title")).toContain("/node_modules/dep/index.js");
+            }, 45000);
+
+            it("does not open a definition that is in a minified file, and says why", async function () {
+                const editor = EditorManager.getCurrentFullEditor();
+                // The server is up once another Quick Edit of this file works.
+                const first = await _quickEditAt(8, 2);
+                await awaitsForDone(EditorManager.closeInlineWidget(editor, first), "close the inline editor");
+                const messages = [];
+                spyOn(editor, "displayErrorMessageAtCursor").and.callFake(function (message) {
+                    messages.push(message);
+                });
+                editor.setCursorPos(12, 2);
+                await new Promise(function (resolve) {
+                    CommandManager.execute(Commands.TOGGLE_QUICK_EDIT).always(resolve);
+                });
+                expect(editor.getInlineWidgets().length).toBe(0);
+                expect(messages.length).toBe(1);
+                expect(messages[0]).toContain("packed.min.js");
+            }, 60000);
+
+            it("leaves the place alone when the cursor is in the definition itself", async function () {
+                const editor = EditorManager.getCurrentFullEditor();
+                const first = await _quickEditAt(8, 2);
+                await awaitsForDone(EditorManager.closeInlineWidget(editor, first), "close the inline editor");
+                const messages = [];
+                spyOn(editor, "displayErrorMessageAtCursor").and.callFake(function (message) {
+                    messages.push(message);
+                });
+                // on the name of local() where it is declared
+                editor.setCursorPos(4, 11);
+                await new Promise(function (resolve) {
+                    CommandManager.execute(Commands.TOGGLE_QUICK_EDIT).always(resolve);
+                });
+                expect(editor.getInlineWidgets().length).toBe(0);
+                expect(messages).toEqual([testWindow.Strings.ERROR_QUICK_EDIT_PROVIDER_NOT_FOUND]);
+            }, 60000);
+        });
+
         it("wires LSP quickfixes into the problems panel Fix All workflow", async function () {
             const FileSystem = testWindow.brackets.test.FileSystem;
             const projectPath = await SpecRunnerUtils.getTempTestDirectory(testRootSpec + "ts");
