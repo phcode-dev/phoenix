@@ -59,6 +59,7 @@ define(function (require, exports, module) {
         DocumentSync            = require("languageTools/DocumentSync"),
         DocumentHighlight       = require("languageTools/DocumentHighlight"),
         QuickEditProvider       = require("languageTools/QuickEditProvider"),
+        QuickDocsProvider       = require("languageTools/QuickDocsProvider"),
         LanguageManager         = require("language/LanguageManager"),
         CodeHintManager         = require("editor/CodeHintManager"),
         ParameterHintsManager   = require("features/ParameterHintsManager"),
@@ -1272,8 +1273,12 @@ define(function (require, exports, module) {
         return false;
     }
 
-    // One Quick Edit provider for all the servers, here and yet to be registered.
+    // One Quick Edit provider and one Quick Docs provider for all the servers, here and yet to be
+    // registered.
     QuickEditProvider.init(function () {
+        return Array.from(clients.values());
+    });
+    QuickDocsProvider.init(function () {
         return Array.from(clients.values());
     });
 

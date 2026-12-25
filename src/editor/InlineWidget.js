@@ -59,6 +59,15 @@ define(function (require, exports, module) {
     InlineWidget.prototype.$htmlContent = null;
     InlineWidget.prototype.id = null;
     InlineWidget.prototype.hostEditor = null;
+
+    /**
+     * For a widget that leaves the focus in the host editor when it opens: the id of the command that
+     * opened it, Commands.TOGGLE_QUICK_EDIT or Commands.TOGGLE_QUICK_DOCS. That command then closes the
+     * widget when the cursor is on its line, as it does for a widget that has the focus. Escape in the
+     * host editor closes it too, as it closes every inline widget.
+     * @type {?string}
+     */
+    InlineWidget.prototype.toggleCommandId = null;
     EventDispatcher.makeEventDispatcher(InlineWidget.prototype);
 
     /**

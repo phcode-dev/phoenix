@@ -1026,6 +1026,8 @@ define({
 
     // Quick Docs
     "ERROR_QUICK_DOCS_PROVIDER_NOT_FOUND": "No Quick Docs available for current cursor position",
+    "LSP_QUICK_DOCS_SERVER_STARTING": "Quick Docs: the language server is still starting. Try again in a moment.",
+    "LSP_QUICK_DOCS_SERVER_BUSY": "Quick Docs: the language server is still reading the project. Try again in a moment.",
 
     /**
      * ProjectManager

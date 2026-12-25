@@ -721,6 +721,15 @@ define(function (require, exports, module) {
                     "packed();",
                     "outside();",
                     "fromDep();",
+                    "/**",
+                    " * Adds the tax to a price.",
+                    " * @param {number} price the price before tax",
+                    " * @returns {number} the price with tax",
+                    " */",
+                    "function withTax(price) {",
+                    "    return price * 1.2;",
+                    "}",
+                    "withTax(5);",
                     ""
                 ].join("\n")
             };
@@ -804,6 +813,92 @@ define(function (require, exports, module) {
                     };
                 });
             }
+
+            /**
+             * Quick Docs at a place of main.js, again and again until the docs are there: right after the
+             * project opened, the server may still be reading it.
+             * @return {Promise<InlineWidget>}
+             */
+            async function _quickDocsAt(line, ch) {
+                const editor = EditorManager.getCurrentFullEditor();
+                await awaitsFor(async function () {
+                    if (editor.getInlineWidgets().length) {
+                        return true;
+                    }
+                    editor.setCursorPos(line, ch);
+                    await new Promise(function (resolve) {
+                        CommandManager.execute(Commands.TOGGLE_QUICK_DOCS).always(resolve);
+                    });
+                    return editor.getInlineWidgets().length > 0;
+                }, "Quick Docs to open at " + line + ":" + ch, 30000, 500);
+                return editor.getInlineWidgets()[0];
+            }
+
+            it("shows the documentation of a function below the line, rendered from Markdown", async function () {
+                const widget = await _quickDocsAt(23, 2);
+                const $docs = widget.$htmlContent.find(".lsp-quick-docs-scroller");
+                // the signature as a block of code, then what the comment says
+                expect($docs.find("pre code").first().text()).toContain("function withTax(price: number): number");
+                expect($docs.text()).toContain("Adds the tax to a price.");
+                expect($docs.text()).toContain("the price before tax");
+                expect($docs.text()).toContain("the price with tax");
+                // it is there to read: there is no editor in it
+                expect(widget.editor).toBeUndefined();
+                expect($docs.find("textarea, input, [contenteditable]").length).toBe(0);
+                // It is given the height of its text. The height it is given is read, and not the height
+                // it has, which is animated and stays at nothing in a window that is not shown.
+                const givenHeight = parseInt(widget.$htmlContent[0].style.height, 10);
+                expect(givenHeight).toBeGreaterThan(40);
+                expect(givenHeight).toBeLessThan(420);
+            }, 45000);
+
+            it("leaves the focus in the editor, where Quick Docs on the same line closes the docs again",
+                async function () {
+                    const editor = EditorManager.getCurrentFullEditor();
+                    const widget = await _quickDocsAt(23, 2);
+                    // the docs did not take the focus: the cursor is still in the code
+                    expect(widget.hasFocus()).toBeFalse();
+                    expect(widget.htmlContent.contains(testWindow.document.activeElement)).toBeFalse();
+                    expect(editor.getFocusedInlineWidget()).toBeFalsy();
+                    expect(editor.getCursorPos().line).toBe(23);
+
+                    // Quick Docs on another line leaves these docs open, and opens those of that line
+                    editor.setCursorPos(11, 2);
+                    await awaitsForDone(CommandManager.execute(Commands.TOGGLE_QUICK_DOCS), "Quick Docs of local()");
+                    expect(editor.getInlineWidgets().length).toBe(2);
+
+                    // on its own line, it closes the docs of that line and no other
+                    editor.setCursorPos(23, 4);
+                    await awaitsForDone(CommandManager.execute(Commands.TOGGLE_QUICK_DOCS), "close the first docs");
+                    expect(editor.getInlineWidgets().length).toBe(1);
+                    expect(editor.getInlineWidgets()[0]).not.toBe(widget);
+                    editor.setCursorPos(11, 2);
+                    await awaitsForDone(CommandManager.execute(Commands.TOGGLE_QUICK_DOCS), "close the other docs");
+                    expect(editor.getInlineWidgets().length).toBe(0);
+                }, 60000);
+
+            it("shows the signature of a name that has no comment", async function () {
+                const widget = await _quickDocsAt(11, 2);
+                const $docs = widget.$htmlContent.find(".lsp-quick-docs-scroller");
+                expect($docs.find("pre code").first().text()).toContain("function local(value: any): any");
+            }, 45000);
+
+            it("has no Quick Docs for a place with no name", async function () {
+                const editor = EditorManager.getCurrentFullEditor();
+                const first = await _quickDocsAt(23, 2);
+                await awaitsForDone(EditorManager.closeInlineWidget(editor, first), "close the docs");
+                const messages = [];
+                spyOn(editor, "displayErrorMessageAtCursor").and.callFake(function (message) {
+                    messages.push(message);
+                });
+                // the blank line 7
+                editor.setCursorPos(7, 0);
+                await new Promise(function (resolve) {
+                    CommandManager.execute(Commands.TOGGLE_QUICK_DOCS).always(resolve);
+                });
+                expect(editor.getInlineWidgets().length).toBe(0);
+                expect(messages).toEqual([testWindow.Strings.ERROR_QUICK_DOCS_PROVIDER_NOT_FOUND]);
+            }, 60000);
 
             it("opens the whole function that is defined in another file", async function () {
                 const widget = await _quickEditAt(8, 2);

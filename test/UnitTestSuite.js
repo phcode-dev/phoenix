@@ -72,6 +72,7 @@ define(function (require, exports, module) {
     require("spec/LanguageToolsQuickFix-test");
     require("spec/LSPInstall-test");
     require("spec/LSPQuickEdit-test");
+    require("spec/LSPQuickDocs-test");
     require("spec/LowLevelFileIO-test");
     require("spec/Metrics-test");
     require("spec/MultiRangeInlineEditor-test");
