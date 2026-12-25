@@ -322,7 +322,7 @@ define(function (require, exports, module) {
                     self._closeInlineWidgetsByEscape(self._getOpenInlineWidgetsBelowCursor(), false);
                 } else if (self._canReopenInlineWidgetsOnEscape(false)) {
                     // Escape again where it closed them, with the cursor not moved: they come back.
-                    self._reopenInlineWidgetsClosedByEscape();
+                    self._reopenInlineWidgetsClosedByEscape().catch(console.error);
                 }
             },
             "Shift-Esc": function (_instance) {
@@ -333,7 +333,7 @@ define(function (require, exports, module) {
                     // From a line that has one, all of them close.
                     self._closeInlineWidgetsByEscape(self.getInlineWidgets(), true);
                 } else if (self._canReopenInlineWidgetsOnEscape(true)) {
-                    self._reopenInlineWidgetsClosedByEscape();
+                    self._reopenInlineWidgetsClosedByEscape().catch(console.error);
                 }
             },
             "Home": "goLineLeftSmart",
@@ -613,7 +613,8 @@ define(function (require, exports, module) {
     Editor.prototype._closeInlineWidgetsByEscape = function (inlineWidgets, all) {
         const self = this;
         const reopeners = [];
-        [].concat(inlineWidgets).forEach(function (inlineWidget) {
+        // a copy: removing a widget changes the list of the editor
+        Array.from(inlineWidgets).forEach(function (inlineWidget) {
             if (typeof inlineWidget.reopenAt === "function") {
                 const openedAt = inlineWidget.openedAtPos || {ch: 0};
                 reopeners.push({
