@@ -33,7 +33,8 @@ define(function (require, exports, module) {
         CommandManager      = require("command/CommandManager"),
         Commands            = require("command/Commands"),
         InlineWidget        = require("editor/InlineWidget").InlineWidget,
-        KeyEvent            = require("utils/KeyEvent");
+        KeyEvent            = require("utils/KeyEvent"),
+        Strings             = require("strings");
 
     /**
      * Shows or hides the dirty indicator
@@ -85,6 +86,15 @@ define(function (require, exports, module) {
     InlineTextEditor.prototype.$editorHolder = null;
     InlineTextEditor.prototype.$header = null;
     InlineTextEditor.prototype.$filename = null;
+    InlineTextEditor.prototype._isReadOnly = false;
+
+    /**
+     * Whether the content is shown read only. See setInlineContent().
+     * @return {boolean}
+     */
+    InlineTextEditor.prototype.isReadOnly = function () {
+        return this._isReadOnly;
+    };
 
    /**
      * Given a host editor and its inline editors, find the widest gutter and make all the others match
@@ -206,8 +216,10 @@ define(function (require, exports, module) {
      * @param {Document} doc The document to show, or null to show nothing
      * @param {number} startLine The first line of text in `doc` to show in inline editor. Ignored if doc is null.
      * @param {number} endLine The last line of text in `doc` to show in inline editor. Ignored if doc is null.
+     * @param {?{readOnly: boolean}} options Optional. With `readOnly` the content is shown without letting
+     *      it be edited, and marked as read only.
      */
-    InlineTextEditor.prototype.setInlineContent = function (doc, startLine, endLine) {
+    InlineTextEditor.prototype.setInlineContent = function (doc, startLine, endLine, options) {
         var self = this;
 
         // Destroy the previous editor if we had one and clear out the filename info.
@@ -219,6 +231,8 @@ define(function (require, exports, module) {
                 .removeAttr("title");
             this.$filename.html("");
         }
+        this.$header.find(".inline-editor-read-only").remove();
+        this._isReadOnly = false;
 
         if (!doc) {
             return;
@@ -252,7 +266,17 @@ define(function (require, exports, module) {
                 });
         });
 
-        var inlineInfo = EditorManager.createInlineEditorForDocument(doc, range, this.$editorHolder.get(0));
+        // A file that is shown and not meant to be changed by accident, such as one of a dependency. The
+        // file name above still opens it in a full editor, where it can be edited.
+        this._isReadOnly = !!(options && options.readOnly);
+        if (this._isReadOnly) {
+            // shown only while the cursor is in the inline editor: see brackets.less
+            $("<span class='inline-editor-read-only'/>").text(Strings.INLINE_EDITOR_READ_ONLY)
+                .appendTo(this.$header);
+        }
+
+        var inlineInfo = EditorManager.createInlineEditorForDocument(doc, range, this.$editorHolder.get(0),
+            this._isReadOnly ? { isReadOnly: true } : undefined);
         this.editor = inlineInfo.editor;
 
         // Init line number display
