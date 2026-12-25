@@ -294,17 +294,29 @@ define(function (require, exports, module) {
      * @param {{priority:number, provider:function(...)}} array providers
      *   prioritized list of providers
      * @param {string=} errorMsg Default message to display if no providers return non-null
+     * @param {string=} commandId The command that toggles. A widget on the line of the cursor that has
+     *   it as its `toggleCommandId` is closed by it, also when the focus is in the host editor.
      * @return {!Promise} A promise resolved with true if an inline widget is opened or false
      *   when closed. Rejected if there is neither an existing widget to close nor a provider
      *   willing to create a widget (or if no editor is open).
      */
-    function _toggleInlineWidget(providers, errorMsg) {
+    function _toggleInlineWidget(providers, errorMsg, commandId) {
         var result = new $.Deferred();
 
         var currentEditor = getCurrentFullEditor();
 
         if (currentEditor) {
             var inlineWidget = currentEditor.getFocusedInlineWidget();
+
+            if (!inlineWidget && commandId) {
+                // A widget that leaves the focus in the host editor, such as docs that are only read,
+                // is never the focused one. It is toggled from its line by the command that opened it.
+                var cursorLine = currentEditor.getCursorPos().line;
+                inlineWidget = currentEditor.getInlineWidgets().find(function (widget) {
+                    return widget.toggleCommandId === commandId &&
+                        currentEditor._getInlineWidgetLineNumber(widget) === cursorLine;
+                });
+            }
 
             if (inlineWidget) {
                 // an inline widget's editor has focus, so close it
@@ -804,10 +816,12 @@ define(function (require, exports, module) {
 
     // Initialize: command handlers
     CommandManager.register(Strings.CMD_TOGGLE_QUICK_EDIT, Commands.TOGGLE_QUICK_EDIT, function () {
-        return _toggleInlineWidget(_inlineEditProviders, Strings.ERROR_QUICK_EDIT_PROVIDER_NOT_FOUND);
+        return _toggleInlineWidget(_inlineEditProviders, Strings.ERROR_QUICK_EDIT_PROVIDER_NOT_FOUND,
+            Commands.TOGGLE_QUICK_EDIT);
     });
     CommandManager.register(Strings.CMD_TOGGLE_QUICK_DOCS, Commands.TOGGLE_QUICK_DOCS, function () {
-        return _toggleInlineWidget(_inlineDocsProviders, Strings.ERROR_QUICK_DOCS_PROVIDER_NOT_FOUND);
+        return _toggleInlineWidget(_inlineDocsProviders, Strings.ERROR_QUICK_DOCS_PROVIDER_NOT_FOUND,
+            Commands.TOGGLE_QUICK_DOCS);
     });
 
     MainViewManager.on("currentFileChange", _handleCurrentFileChange);

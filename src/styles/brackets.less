@@ -2481,6 +2481,43 @@ a, img {
     &:hover { color: rgba(255, 255, 255, 0.85); }
 }
 
+// Quick Docs of the language tools: the documentation of a hover, below the line and at full width.
+// The text itself is styled as in the hover (.lsp-hover-quickview), which the scroller also is.
+.inline-widget .lsp-quick-docs {
+    padding: 12px 20px 12px 40px;
+    // prose, not code: the widget would otherwise take the font of the editor around it
+    font-family: @sansFontFamily;
+    // Enable text selection, which an inline widget turns off
+    cursor: auto;
+    user-select: text;
+
+    .lsp-quick-docs-scroller {
+        max-width: 860px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0;
+
+        &:focus {
+            outline: none;
+        }
+
+        &::-webkit-scrollbar {
+            width: 9px;
+            height: 9px;
+        }
+        &::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.18);
+            border-radius: 5px;
+            .dark & {
+                background: rgba(255, 255, 255, 0.18);
+            }
+        }
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    }
+}
+
 .lsp-hover-quickview {
     text-align: left;
     // The QuickView popover centers + shrink-wraps each provider's content (.quick-view-item is a
