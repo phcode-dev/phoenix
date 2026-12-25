@@ -117,10 +117,14 @@ define(function (require, exports, module) {
             return null;
         }
 
+        var response = helper();
+        if (!response) {
+            return null;
+        }
+
         var result = new $.Deferred();
         PerfUtils.markStart(PerfUtils.JAVASCRIPT_INLINE_CREATE);
 
-        var response = helper();
         if (response.hasOwnProperty("promise")) {
             response.promise.done(function (jumpResp) {
                 var resolvedPath = jumpResp.fullPath;
@@ -192,6 +196,13 @@ define(function (require, exports, module) {
     function javaScriptFunctionProvider(hostEditor, pos) {
         // Only provide a JavaScript editor when cursor is in JavaScript content
         if (hostEditor.getModeForSelection() !== "javascript") {
+            return null;
+        }
+
+        // In the desktop app a language server serves JavaScript files, and there is no Tern session
+        // to ask. Step aside without a message, so that the Quick Edit of the language tools answers.
+        var helper = brackets._jsCodeHintsHelper;
+        if (helper && helper.hasSession && !helper.hasSession()) {
             return null;
         }
 

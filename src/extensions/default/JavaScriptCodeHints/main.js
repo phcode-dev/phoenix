@@ -872,11 +872,19 @@ define(function (require, exports, module) {
          * Helper for QuickEdit jump-to-definition request.
          */
         function quickEditHelper() {
+            if (!session) {
+                // No Tern session: a language server serves this file, or JS hints are turned off.
+                return null;
+            }
             var offset     = session.getCursor(),
                 response   = ScopeManager.requestJumptoDef(session, session.editor.document, offset);
 
             return response;
         }
+        // Lets JS Quick Edit step aside without a message when there is no session to ask.
+        quickEditHelper.hasSession = function () {
+            return !!session;
+        };
 
         // Register quickEditHelper.
         brackets._jsCodeHintsHelper = quickEditHelper;
