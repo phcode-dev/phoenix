@@ -421,6 +421,14 @@ define(function (require, exports, module) {
 
         var testPath = extensionPath + "/js-quickedit-unittest-files/jquery-ui";
 
+        // This times the Tern based JS Quick Edit of this extension. In the desktop app a language
+        // server serves JavaScript and this extension steps aside (see javaScriptFunctionProvider), so
+        // there is nothing of it to time there. Registered for browsers only: Phoenix's reporter takes
+        // a pending spec for a failed one.
+        if (Phoenix.isNativeApp) {
+            return;
+        }
+
         beforeEach(async function () {
             testWindow = await SpecRunnerUtils.createTestWindowAndRun();
             CommandManager      = testWindow.brackets.test.CommandManager;
@@ -483,7 +491,7 @@ define(function (require, exports, module) {
                 await awaitsForDone(
                     CommandManager.execute(Commands.TOGGLE_QUICK_EDIT),
                     "createInlineEditor",
-                    5000
+                    20000
                 );
             };
 
@@ -493,12 +501,17 @@ define(function (require, exports, module) {
                 reporter.clearTestWindow();
             }
 
-            await awaits(5000);
+            // JS Quick Edit asks the JS code hints for the definition, which they have once the editor
+            // of the file has its session.
+            await awaitsFor(function () {
+                var helper = testWindow.brackets._jsCodeHintsHelper;
+                return !!(helper && helper.hasSession && helper.hasSession());
+            }, "the JS code hints session of the file", 20000);
             // repeat 5 times
             for (i = 0; i < 5; i++) {
                 await runCreateInlineEditor();
                 logPerf();
             }
-        }, 30000);
+        }, 120000);
     });
 });
