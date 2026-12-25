@@ -361,6 +361,44 @@
         text-overflow: ellipsis;
     }
 
+    .typos-ignored-button {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        box-sizing: border-box;
+        height: 22px;
+        margin: 0;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 5px;
+        background: none;
+        box-shadow: none;
+        color: var(--typos-quiet);
+        font-size: 12px;
+        line-height: 22px;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &[hidden] {
+            display: none;
+        }
+
+        &:hover,
+        &[aria-pressed="true"] {
+            background-color: var(--typos-press);
+            color: var(--typos-label);
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            box-shadow: 0 0 0 2px var(--typos-ring);
+        }
+    }
+
     .typos-note-line {
         display: none;
         flex: none;
@@ -577,6 +615,10 @@
         flex: 1;
         grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
         min-height: 0;
+
+        &[hidden] {
+            display: none;
+        }
     }
 
     .typos-issues {
@@ -1068,6 +1110,22 @@
                 font-size: 12px;
             }
         }
+
+        .typos-ignore {
+            margin-left: auto;
+
+            &[disabled],
+            &[disabled]:hover {
+                background-color: var(--typos-action);
+                opacity: 0.5;
+                cursor: default;
+            }
+        }
+    }
+
+    .typos-ignore-count {
+        margin-left: 7px;
+        font-variant-numeric: tabular-nums;
     }
 
     .typos-row-fix-all {
@@ -1147,116 +1205,11 @@
         }
     }
 
-    .typos-place-ignore,
-    .typos-place-undo {
-        flex: none;
-        height: 20px;
-        margin: 0;
-        padding: 0 6px;
-        border: 0;
-        border-radius: 4px;
-        background: none;
-        box-shadow: none;
-        color: var(--typos-quiet);
-        font-size: 12px;
-        line-height: 20px;
-        white-space: nowrap;
-        cursor: pointer;
-
-        &:hover {
-            color: var(--typos-strong);
-            text-decoration: underline;
-            text-underline-offset: 2px;
-        }
-
-        &:focus {
-            outline: none;
-        }
-
-        &:focus-visible {
-            box-shadow: 0 0 0 2px var(--typos-ring);
-        }
-    }
-
-    .typos-place-ignore {
-        visibility: hidden;
-    }
-
-    .typos-place-row:hover .typos-place-ignore,
-    .typos-place-ignore:focus-visible {
-        visibility: visible;
-    }
-
-    .typos-place-undo,
-    .typos-place-undo:hover {
-        color: var(--typos-link);
-    }
-
-    .typos-place-row.typos-struck .typos-place,
-    .typos-place-row.typos-skipped .typos-place {
-        opacity: 0.5;
-    }
-
-    .typos-place-row.typos-struck .typos-place-text,
-    .typos-place-row.typos-struck .typos-place-text mark {
-        background-image: none;
-        text-decoration: line-through;
-    }
-
-    .typos-finding.typos-gone .typos-error-text {
-        opacity: 0.6;
-        text-decoration: line-through;
-    }
-
-    .typos-detail-gone {
-        opacity: 0.55;
-    }
-
-    .typos-places-head {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        box-sizing: border-box;
-        height: 22px;
-        margin: 0 -8px;
-        padding-left: 8px;
-        color: var(--typos-quiet);
-        font-size: 12px;
-        line-height: 16px;
-
-        + .typos-places {
-            margin-top: 0;
-        }
-    }
-
-    .typos-detail > .typos-ignored-places {
-        flex: 0 1 auto;
-        min-height: 48px;
-        margin-top: 12px;
-
-        .typos-place-row {
-            position: relative;
-            height: 24px;
-        }
-    }
-
-    .typos-detail-actions .typos-state-link {
-        margin: 0;
-    }
-
-    .typos-place-nocheck {
-        flex: none;
-        width: 14px;
-        margin-left: 8px;
-    }
-
-    .typos-place-check + .typos-place,
-    .typos-place-nocheck + .typos-place {
+    .typos-place-check + .typos-place {
         padding-left: 4px;
     }
 
     .typos-place-check,
-    .typos-pick-all,
     .typos-review-box {
         display: inline-flex;
         flex: none;
@@ -1279,8 +1232,8 @@
         }
     }
 
-    .typos-place-check,
-    .typos-pick-all {
+    .typos-place-check {
+        margin: 0 0 0 8px;
         cursor: pointer;
 
         &:hover {
@@ -1294,33 +1247,127 @@
         &:focus-visible {
             box-shadow: 0 0 0 2px var(--typos-ring);
         }
-    }
-
-    .typos-place-check {
-        margin: 0 0 0 8px;
-        opacity: 0;
 
         &[aria-checked="true"] {
-            border-color: var(--typos-quiet);
-            color: var(--typos-label);
+            border-color: var(--typos-accent);
+            background-color: var(--typos-accent);
+            color: #fff;
         }
     }
 
-    .typos-pick-all {
+    .typos-ignored {
+        --typos-place-number: max(20px, calc(var(--typos-line-digits, 1) * 1ch));
+        flex: 1;
+        box-sizing: border-box;
+        min-height: 0;
+        padding: 14px 14px 16px;
+        overflow-y: auto;
+        .typos-thin-scrollbar(var(--typos-scrollbar), var(--typos-scrollbar-hover));
+
+        &[hidden] {
+            display: none;
+        }
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    .typos-ignored-part + .typos-ignored-part {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--typos-line);
+    }
+
+    .typos-ignored-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding: 0 8px;
+        color: var(--typos-label);
+    }
+
+    .typos-ignored-title {
+        color: var(--typos-strong);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 20px;
+    }
+
+    .typos-ignored-row {
+        display: grid;
+        grid-template-columns: calc(var(--typos-ignored-chars, 12) * 1ch) auto minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        height: 26px;
+        padding: 0 6px 0 8px;
+        border-radius: 5px;
+        white-space: nowrap;
+        cursor: default;
+
+        &:hover {
+            background-color: var(--typos-hover);
+        }
+
+        &.typos-current {
+            background-color: var(--typos-place-on);
+        }
+
+        .typos-place-text {
+            color: var(--typos-quiet);
+
+            mark {
+                padding-bottom: 0;
+                background: none;
+                color: var(--typos-label);
+            }
+        }
+
+        .typos-count {
+            margin-left: 0;
+            padding-left: 0;
+        }
+    }
+
+    .typos-ignored-text {
+        overflow: hidden;
+        color: var(--typos-label);
+        text-overflow: ellipsis;
+    }
+
+    .typos-ignored-again {
+        height: 20px;
         margin: 0;
+        padding: 0 6px;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        box-shadow: none;
+        color: var(--typos-link);
+        font-size: 12px;
+        line-height: 20px;
+        opacity: 0;
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            box-shadow: 0 0 0 2px var(--typos-ring);
+        }
     }
 
-    .typos-place-row:hover .typos-place-check,
-    .typos-picking .typos-place-check,
-    .typos-place-check:focus-visible {
+    .typos-ignored-row:hover .typos-ignored-again,
+    .typos-ignored-row.typos-current .typos-ignored-again,
+    .typos-ignored-again:focus-visible {
         opacity: 1;
-    }
-
-    .typos-picking .typos-place-check[aria-checked="true"],
-    .typos-pick-all[aria-checked="mixed"] {
-        border-color: var(--typos-accent);
-        background-color: var(--typos-accent);
-        color: #fff;
     }
 
     .typos-heading-fix {
