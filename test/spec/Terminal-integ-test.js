@@ -827,6 +827,9 @@ define(function (require, exports, module) {
                 }, "the usual single terminal", 10000);
                 expect(testWindow.$(".terminal-flyout-item.renamed").length).toBe(0);
 
+                // the other specs close the panel with a shell that is up. Closing it while the shell is
+                // still starting left the panel open on every attempt in the macOS prod CI run.
+                await waitForShellReady();
                 await closePanel();
             });
 

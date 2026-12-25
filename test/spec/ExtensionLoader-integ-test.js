@@ -93,6 +93,38 @@ define(function (require, exports, module) {
             await SpecRunnerUtils.waitForBracketsDoneLoading();
         }, 30000);
 
+        /**
+         * What the test window has when the custom theme did not show up, to tell apart a window that
+         * did not reload, an extension that was not loaded and a theme that was loaded under another name.
+         */
+        async function _themeNotLoadedMessage() {
+            const state = {};
+            try {
+                const test = testWindow && testWindow.brackets && testWindow.brackets.test;
+                state.doneLoading = !!(test && test.doneLoading);
+                state.themes = test && test.ThemeManager ?
+                    test.ThemeManager.getAllThemes().map(theme => theme.name) : "no ThemeManager";
+                state.project = test && test.ProjectManager && test.ProjectManager.getProjectRoot() ?
+                    test.ProjectManager.getProjectRoot().fullPath : "no project";
+                const devTempDir = Phoenix.VFS.getDevTempExtensionDir();
+                state.devTempDir = devTempDir;
+                state.copiedTheme = await new Promise(resolve => {
+                    Phoenix.fs.readdir(`${devTempDir}/theme`, (err, versions) => {
+                        if (err || !versions || !versions.length) {
+                            resolve(err ? `not there: ${err.code || err}` : "empty");
+                            return;
+                        }
+                        Phoenix.fs.readdir(`${devTempDir}/theme/${versions[0]}`, (err2, files) => {
+                            resolve(`${versions.join(",")}: ${err2 ? (err2.code || err2) : files.join(",")}`);
+                        });
+                    });
+                });
+            } catch (e) {
+                state.error = String(e);
+            }
+            return "custom theme to be loaded. " + JSON.stringify(state);
+        }
+
         it("should load a custom theme and live edit the theme", async function () {
             const testThemePath = `${customProjectPath}/theme`;
             const testThemeFilePath = `${customProjectPath}/theme/theme.css`;
@@ -116,7 +148,7 @@ define(function (require, exports, module) {
                     }
                 }
                 return false;
-            }, "custom theme to be loaded", 30000);
+            }, _themeNotLoadedMessage, 30000);
 
             await awaitsFor(function () {
                 if(!testWindow){
@@ -148,6 +180,6 @@ define(function (require, exports, module) {
                 const style = testWindow.getComputedStyle(element);
                 return style.backgroundColor === `rgb(35, 100, 0)`;
             }, "Theme Live edit to be applied", 10000);
-        }, 30000);
+        }, 90000); // more than the waits inside add up to, so that a wait that times out can say what it saw
     });
 });
