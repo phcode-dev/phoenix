@@ -87,13 +87,55 @@ define(function (require, exports, module) {
         return $wrap.html();
     }
 
+    // Elements that run code, or that bring in a page or a plugin that can.
+    const SCRIPT_ELEMENTS = "script, iframe, frame, object, embed, base, meta";
+    const URL_ATTRIBUTES = ["href", "src", "xlink:href", "action", "formaction"];
+    // Addresses that run code when they are followed or loaded.
+    const SCRIPT_URL = /^\s*(javascript|vbscript|data)\s*:/i;
+    // A picture that is written out in its address is a picture and runs nothing. Not an SVG one,
+    // which can have a script in it.
+    const INLINE_PICTURE_URL = /^\s*data:image\/(png|jpe?g|gif|webp|avif|bmp)[;,]/i;
+
+    /**
+     * Take what can run code out of the HTML of rendered documentation. Documentation comes from the
+     * comments of whatever code the server reads, the dependencies of a project included, and Markdown
+     * lets HTML through as it is, so a comment could have put a script into the app window. The HTML is
+     * read in a document of its own, where nothing runs, and loses its script elements, its event
+     * handler attributes and its addresses that run code. Everything else stays: text, links, pictures.
+     * @param {string} html
+     * @return {string}
+     */
+    function _sanitizeHtml(html) {
+        const doc = new DOMParser().parseFromString("<body>" + html + "</body>", "text/html");
+        doc.querySelectorAll(SCRIPT_ELEMENTS).forEach(function (element) {
+            element.remove();
+        });
+        doc.body.querySelectorAll("*").forEach(function (element) {
+            Array.from(element.attributes).forEach(function (attribute) {
+                const name = attribute.name.toLowerCase();
+                if (name.startsWith("on") || name === "srcdoc") {
+                    element.removeAttribute(attribute.name);
+                } else if (URL_ATTRIBUTES.includes(name) && SCRIPT_URL.test(attribute.value) &&
+                        !(name === "src" && element.tagName === "IMG" && INLINE_PICTURE_URL.test(attribute.value))) {
+                    element.removeAttribute(attribute.name);
+                }
+            });
+        });
+        return doc.body.innerHTML;
+    }
+
+    /**
+     * Render the `contents` of an LSP hover as safe HTML, with its code blocks highlighted.
+     * @param {Object|string|Array} contents MarkupContent, MarkedString, a string, or an array of those
+     * @return {?string} null when there is nothing to show
+     */
     function _renderContents(contents) {
         const markdown = _contentsToMarkdown(contents);
         if (!markdown || !markdown.trim()) {
             return null;
         }
         try {
-            return _highlightCode(marked.parse(markdown));
+            return _highlightCode(_sanitizeHtml(marked.parse(markdown)));
         } catch (e) {
             return null;
         }
@@ -216,4 +258,7 @@ define(function (require, exports, module) {
     };
 
     exports.HoverProvider = HoverProvider;
+    exports.renderContents = _renderContents;
+    // for unit tests
+    exports._sanitizeHtml = _sanitizeHtml;
 });
