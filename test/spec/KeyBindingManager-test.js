@@ -697,7 +697,9 @@ define(function (require, exports, module) {
                 expect(keymap).toEql(defKeyMap);
                 KeyBindingManager._setUserKeyMapFilePath(testFilePath);
                 KeyBindingManager._loadUserKeyMap();
-                await awaits(300);
+                // the key map file is read in the background, and that can take over a second in CI
+                await awaitsFor(() => !!KeyBindingManager.getKeymap()["Ctrl-2"],
+                    "the user key map to be applied", 10000);
 
                 keymap = KeyBindingManager.getKeymap();
                 let reassignedKey1 = (platform === "mac") ? "Alt-Cmd-Backspace" : "Ctrl-Alt-Backspace",
@@ -732,14 +734,21 @@ define(function (require, exports, module) {
                 populateDefaultKeyMap();
                 KeyBindingManager._initCommandAndKeyMaps();
                 expect(KeyBindingManager.getKeymap()).toEqual(defKeyMap);
+                const _commandOf = (key) => {
+                    const binding = KeyBindingManager.getKeymap()[key];
+                    return binding && binding.commandID;
+                };
                 KeyBindingManager._setUserKeyMapFilePath(testFilePath1);
                 KeyBindingManager._loadUserKeyMap();
-                await awaits(300);
+                // the key map file is read in the background, and that can take over a second in CI
+                await awaitsFor(() => _commandOf("Ctrl-2") === "file.newFile",
+                    "the first user key map to be applied", 10000);
 
                 // Loading a different key map file to simulate the user updating an existing key map.
                 KeyBindingManager._setUserKeyMapFilePath(testFilePath2);
                 KeyBindingManager._loadUserKeyMap();
-                await awaits(300);
+                await awaitsFor(() => _commandOf("Ctrl-2") === "view.toggleSidebar",
+                    "the second user key map to be applied", 10000);
 
                 var keymap = KeyBindingManager.getKeymap(),
                     reassignedKey1 = (platform === "mac") ? "Alt-Cmd-Backspace" : "Ctrl-Alt-Backspace",
