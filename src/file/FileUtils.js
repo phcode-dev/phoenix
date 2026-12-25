@@ -344,6 +344,65 @@ define(function (require, exports, module) {
         return path;
     }
 
+    // Names that say a file is minified or built, whatever is in it: jquery.min.js, app.min.css,
+    // lib.minified.js, old.pack.js, old.packed.js, legacy.compressed.js, and the source maps of scripts
+    // and stylesheets (app.js.map, app.css.map), which are one long line of JSON.
+    const MINIFIED_NAME = /\.(min|minified|pack|packed|compressed)\.[a-z0-9]+$|\.(js|mjs|cjs|css)\.map$/i;
+    // Names that usually say so, yet can also be the name of a source file about a minimum, such as
+    // find-min.js: yui-min.js, lib_min.js. These count only when the text does not say otherwise.
+    const MAYBE_MINIFIED_NAME = /[-_]min\.[a-z0-9]+$/i;
+    // Files of prose, where a paragraph is often one long line.
+    const PROSE_EXTENSIONS = ["md", "markdown", "mdx", "txt", "text", "rst", "adoc", "asciidoc", "org", "tex",
+        "log", "csv", "tsv"];
+    // Text shorter than this is not judged by its lines: one long line does not make a file minified.
+    const MINIFIED_MIN_LENGTH = 2000;
+    const MINIFIED_AVERAGE_LINE_LENGTH = 500;
+    // For a name that only usually means minified, lines of this length on average are enough.
+    const MAYBE_MINIFIED_AVERAGE_LINE_LENGTH = 200;
+
+    function _averageLineLength(text) {
+        let lineCount = 1;
+        let index = text.indexOf("\n");
+        while (index !== -1) {
+            lineCount++;
+            index = text.indexOf("\n", index + 1);
+        }
+        return text.length / lineCount;
+    }
+
+    /**
+     * Whether a file is minified or otherwise built for a machine to read: code that nobody edits by
+     * hand, and that features which read or show code line by line should leave alone.
+     *
+     * It goes by the name of the file and by its text, and either can be left out. A name such as
+     * `jquery.min.js`, `app.min.css` or `app.js.map` says so by itself. Text says so when its lines are
+     * very long on average, as in a bundle with no such name. Files of prose (Markdown, plain text and
+     * the like) are never judged by their text, as a paragraph there is often one long line.
+     *
+     * @param {?string} text The text of the file, or null to go by the name alone
+     * @param {?string} filePathOrName Full path or bare name of the file, or null to go by the text alone
+     * @return {boolean} true if the file looks minified
+     */
+    function looksMinified(text, filePathOrName) {
+        const name = filePathOrName ? getBaseName(filePathOrName) : "";
+        if (name && MINIFIED_NAME.test(name)) {
+            return true;
+        }
+        const maybeByName = !!name && MAYBE_MINIFIED_NAME.test(name);
+        if (typeof text !== "string" || !text) {
+            return maybeByName;
+        }
+        if (name && PROSE_EXTENSIONS.includes(getFileExtension(name).toLowerCase())) {
+            return false;
+        }
+        const averageLineLength = _averageLineLength(text);
+        if (maybeByName) {
+            // The name says minified and the text can say no: a source file has short lines.
+            return averageLineLength > MAYBE_MINIFIED_AVERAGE_LINE_LENGTH;
+        }
+        return text.length >= MINIFIED_MIN_LENGTH && averageLineLength > MINIFIED_AVERAGE_LINE_LENGTH;
+    }
+
     /**
      * Get the file extension (excluding ".") given a path OR a bare filename.
      * Returns "" for names with no extension. If the name starts with ".", the
@@ -604,6 +663,7 @@ define(function (require, exports, module) {
     exports.getDirectoryPath               = getDirectoryPath;
     exports.getParentPath                  = getParentPath;
     exports.getBaseName                    = getBaseName;
+    exports.looksMinified                  = looksMinified;
     exports.getRelativeFilename            = getRelativeFilename;
     exports.getFilenameWithoutExtension    = getFilenameWithoutExtension;
     exports.getFileExtension               = getFileExtension;

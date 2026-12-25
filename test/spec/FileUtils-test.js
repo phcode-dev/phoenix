@@ -163,6 +163,71 @@ define(function (require, exports, module) {
             });
         });
 
+        describe("looksMinified", function () {
+            const source = "function total(items) {\n    return items.length;\n}\n".repeat(200);
+            const packed = "var a=1;".repeat(1000);
+
+            it("should take a file for minified by a name that says so, whatever its text", function () {
+                ["jquery.min.js", "app.min.css", "vendor.min.mjs", "page.min.html", "data.min.json",
+                    "lib.minified.js", "old.pack.js", "old.packed.js", "legacy.compressed.js",
+                    "app.js.map", "app.css.map", "chunk.mjs.map", "JQUERY.MIN.JS",
+                    "/tauri/home/me/app/dist/jquery.min.js"].forEach(function (name) {
+                    expect(FileUtils.looksMinified(null, name)).withContext(name).toBeTrue();
+                    expect(FileUtils.looksMinified(source, name)).withContext(name + " with text").toBeTrue();
+                });
+            });
+
+            it("should not take a source file for minified by its name", function () {
+                ["main.js", "admin.js", "minimal.js", "min.js", "mine.css", "roadmap.js", "sitemap.xml",
+                    "feature-pack.js", "packed-lunch.js", "compressed.js", "unmin.jsx", "source.map",
+                    "/tauri/home/me/app.min/src/main.js"].forEach(function (name) {
+                    expect(FileUtils.looksMinified(null, name)).withContext(name).toBeFalse();
+                    expect(FileUtils.looksMinified(source, name)).withContext(name + " with text").toBeFalse();
+                });
+            });
+
+            it("should take a -min or _min name for minified unless the text has ordinary lines", function () {
+                // nothing to go by but the name
+                expect(FileUtils.looksMinified(null, "yui-min.js")).toBeTrue();
+                expect(FileUtils.looksMinified(null, "lib_min.css")).toBeTrue();
+                expect(FileUtils.looksMinified(packed, "yui-min.js")).toBeTrue();
+                // short text counts here, which it does not for other names
+                expect(FileUtils.looksMinified("var a=1;".repeat(100), "yui-min.js")).toBeTrue();
+                // a source file about a minimum
+                expect(FileUtils.looksMinified(source, "find-min.js")).toBeFalse();
+                expect(FileUtils.looksMinified(source, "array_min.js")).toBeFalse();
+            });
+
+            it("should take text of very long lines for minified, with any name or none", function () {
+                expect(FileUtils.looksMinified(packed)).toBeTrue();
+                expect(FileUtils.looksMinified(packed, "bundle.js")).toBeTrue();
+                expect(FileUtils.looksMinified(("var a=1;".repeat(100) + "\n").repeat(5), "main.4f3a2b1c.js"))
+                    .toBeTrue();
+            });
+
+            it("should not take ordinary code, short text or nothing for minified", function () {
+                expect(FileUtils.looksMinified(source)).toBeFalse();
+                expect(FileUtils.looksMinified(source, "main.js")).toBeFalse();
+                // one long line in a short file is a long line, not a minified file
+                expect(FileUtils.looksMinified("x".repeat(1500), "main.js")).toBeFalse();
+                expect(FileUtils.looksMinified("")).toBeFalse();
+                expect(FileUtils.looksMinified(null)).toBeFalse();
+                expect(FileUtils.looksMinified(null, null)).toBeFalse();
+                expect(FileUtils.looksMinified(undefined, "")).toBeFalse();
+            });
+
+            it("should not judge a file of prose by its long lines", function () {
+                const paragraphs = ("A paragraph of prose on one line. ".repeat(40) + "\n\n").repeat(10);
+                ["notes.md", "README.markdown", "page.mdx", "notes.txt", "guide.rst", "book.adoc", "paper.tex",
+                    "server.log", "rows.csv", "NOTES.MD"].forEach(function (name) {
+                    expect(FileUtils.looksMinified(paragraphs, name)).withContext(name).toBeFalse();
+                });
+                // the same text in a file of code is minified, and so is prose with a name that says so
+                expect(FileUtils.looksMinified(paragraphs, "main.js")).toBeTrue();
+                expect(FileUtils.looksMinified(paragraphs, "notes.min.md")).toBeTrue();
+            });
+        });
+
         describe("getFilenameWithoutExtension", function () {
 
             it("should remove last extension segment only", function () {
