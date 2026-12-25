@@ -698,7 +698,11 @@ define(function (require, exports, module) {
         if (measureInfo.measure instanceof RegExp) {
             value = this._currentPerfUtils.searchData(measureInfo.measure);
         } else {
+            // PerfUtils keeps a measurement under its name, and under its id only when it has no name.
             value = this._currentPerfUtils.getData(measureInfo.measure.id);
+            if (value === undefined && measureInfo.measure.name) {
+                value = this._currentPerfUtils.getData(measureInfo.measure.name);
+            }
         }
 
         if (value === undefined) {
