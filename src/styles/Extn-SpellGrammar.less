@@ -175,6 +175,10 @@
         white-space: nowrap;
         cursor: pointer;
 
+        &[hidden] {
+            display: none;
+        }
+
         &[aria-selected="true"] {
             background-color: var(--typos-segment-on);
             box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.35);
@@ -1143,30 +1147,26 @@
         }
     }
 
-    .typos-place-ignore {
-        display: inline-flex;
+    .typos-place-ignore,
+    .typos-place-undo {
         flex: none;
-        align-items: center;
-        justify-content: center;
-        box-sizing: border-box;
-        width: 22px;
         height: 20px;
-        margin: 0 4px 0 0;
-        padding: 0;
+        margin: 0;
+        padding: 0 6px;
         border: 0;
         border-radius: 4px;
         background: none;
         box-shadow: none;
-        color: var(--typos-faint);
+        color: var(--typos-quiet);
+        font-size: 12px;
+        line-height: 20px;
+        white-space: nowrap;
         cursor: pointer;
 
-        i {
-            font-size: 12px;
-        }
-
         &:hover {
-            background-color: var(--typos-button);
-            color: var(--typos-label);
+            color: var(--typos-strong);
+            text-decoration: underline;
+            text-underline-offset: 2px;
         }
 
         &:focus {
@@ -1178,11 +1178,85 @@
         }
     }
 
-    .typos-place-row:hover .typos-place-ignore {
+    .typos-place-ignore {
+        visibility: hidden;
+    }
+
+    .typos-place-row:hover .typos-place-ignore,
+    .typos-place-ignore:focus-visible {
+        visibility: visible;
+    }
+
+    .typos-place-undo,
+    .typos-place-undo:hover {
+        color: var(--typos-link);
+    }
+
+    .typos-place-row.typos-struck .typos-place,
+    .typos-place-row.typos-skipped .typos-place {
+        opacity: 0.5;
+    }
+
+    .typos-place-row.typos-struck .typos-place-text,
+    .typos-place-row.typos-struck .typos-place-text mark {
+        background-image: none;
+        text-decoration: line-through;
+    }
+
+    .typos-finding.typos-gone .typos-error-text {
+        opacity: 0.6;
+        text-decoration: line-through;
+    }
+
+    .typos-detail-gone {
+        opacity: 0.55;
+    }
+
+    .typos-places-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-sizing: border-box;
+        height: 22px;
+        margin: 0 -8px;
+        padding-left: 8px;
         color: var(--typos-quiet);
+        font-size: 12px;
+        line-height: 16px;
+
+        + .typos-places {
+            margin-top: 0;
+        }
+    }
+
+    .typos-detail > .typos-ignored-places {
+        flex: 0 1 auto;
+        min-height: 48px;
+        margin-top: 12px;
+
+        .typos-place-row {
+            position: relative;
+            height: 24px;
+        }
+    }
+
+    .typos-detail-actions .typos-state-link {
+        margin: 0;
+    }
+
+    .typos-place-nocheck {
+        flex: none;
+        width: 14px;
+        margin-left: 8px;
+    }
+
+    .typos-place-check + .typos-place,
+    .typos-place-nocheck + .typos-place {
+        padding-left: 4px;
     }
 
     .typos-place-check,
+    .typos-pick-all,
     .typos-review-box {
         display: inline-flex;
         flex: none;
@@ -1205,17 +1279,12 @@
         }
     }
 
-    .typos-place-check {
+    .typos-place-check,
+    .typos-pick-all {
         cursor: pointer;
 
         &:hover {
             border-color: var(--typos-quiet);
-        }
-
-        &[aria-checked="true"] {
-            border-color: var(--typos-accent);
-            background-color: var(--typos-accent);
-            color: #fff;
         }
 
         &:focus {
@@ -1225,6 +1294,33 @@
         &:focus-visible {
             box-shadow: 0 0 0 2px var(--typos-ring);
         }
+    }
+
+    .typos-place-check {
+        margin: 0 0 0 8px;
+        opacity: 0;
+
+        &[aria-checked="true"] {
+            border-color: var(--typos-quiet);
+            color: var(--typos-label);
+        }
+    }
+
+    .typos-pick-all {
+        margin: 0;
+    }
+
+    .typos-place-row:hover .typos-place-check,
+    .typos-picking .typos-place-check,
+    .typos-place-check:focus-visible {
+        opacity: 1;
+    }
+
+    .typos-picking .typos-place-check[aria-checked="true"],
+    .typos-pick-all[aria-checked="mixed"] {
+        border-color: var(--typos-accent);
+        background-color: var(--typos-accent);
+        color: #fff;
     }
 
     .typos-heading-fix {
