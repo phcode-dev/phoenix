@@ -5,6 +5,14 @@ name: Deploy Notification To phoenix-desktop repo to update its build src from t
 # 2. We initiate an action that instructs the 'phoenix-desktop' repository to update its commit ID.
 # 3. Then, a pull request is created to merge the new version.
 # 4. The purpose of these steps is to ensure build consistency.
+#
+# This `tauri` branch is the frozen Tauri 5.5.x line. It only takes patch releases that prepare
+# installs for the Electron app, and it no longer follows `main` (5.6 and up, the Electron line).
+# - phoenix-desktop opens the update pull request against its own `tauri` branch, and builds
+#   the release when that is merged into its `prodTauri` branch.
+# - There is no automatic version bump on this line: a push here used to bump `main`, which now
+#   belongs to the Electron line. Before a release, run `npm run _patchVersionBump` on this
+#   branch and commit the result (5.5.13 -> 5.5.14 and so on).
 on:
   push:
     branches: [ tauri ]
