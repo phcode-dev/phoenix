@@ -2,7 +2,7 @@ name: Generating Translations For strings
 
 on:
   push:
-    branches: [ tauri ]
+    branches: [ electron ]
 
 jobs:
   build-tasks:

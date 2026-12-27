@@ -2,7 +2,9 @@ name: Bump patch version
 
 on:
   push:
-    branches: [ staging, tauri ]
+    # `electron` is the desktop release branch of the Electron line. The `tauri` branch is the
+    # frozen Tauri 5.5.x line and is bumped by hand on that branch, it must not bump main.
+    branches: [ staging, electron ]
 
 jobs:
   build-tasks:

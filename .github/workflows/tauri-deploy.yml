@@ -1,13 +1,17 @@
-name: Deploy Notification To phoenix-desktop repo to update its build src from this tauri branch
-# Aim: Update 'phoenix-desktop' repository with new 'tauri' branch build source.
+name: Deploy Notification To phoenix-desktop repo to update its build src from the electron branch
+# Aim: Update 'phoenix-desktop' repository with new 'electron' branch build source.
+# There are two desktop release lines:
+#   `electron` branch (this file, from `main`) -> phoenix-desktop `main`, the Electron line, 5.6 and up.
+#   `tauri` branch (its own copy of this file)  -> phoenix-desktop `tauri`, the frozen Tauri 5.5.x line.
+# phoenix-desktop picks the branch to update from the `ref` in the payload below.
 # Process:
-# 1. The 'tauri' repository, branch, and commit information are stored in the 'package.json' file in the 'phoenix-desktop' repository.
+# 1. The phoenix repository, branch, and commit information are stored in the 'package.json' file in the 'phoenix-desktop' repository.
 # 2. We initiate an action that instructs the 'phoenix-desktop' repository to update its commit ID.
 # 3. Then, a pull request is created to merge the new version.
 # 4. The purpose of these steps is to ensure build consistency.
 on:
   push:
-    branches: [ tauri ]
+    branches: [ electron ]
 
 jobs:
   build-tasks:
