@@ -31,7 +31,7 @@
         "extension_url": "https://extensions.phcode.dev/extensions/",
         "extension_store_url": "https://store.core.ai/src/",
         "app_notification_url": "assets/notifications/dev/",
-        "app_update_url": "https://updates.phcode.io/tauri/update-latest-experimental-build.json",
+        "app_update_url": "https://updates.phcode.io/electron/update-latest-experimental-build.json",
         "extensionTakedownURL": "https://updates.phcode.io/extension_takedown.json",
         "lsp_server_pins": {
             "intelephense": "1.18.5",

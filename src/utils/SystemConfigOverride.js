@@ -61,6 +61,9 @@ define(function (require, exports, module) {
         // linux installs by piping an installer script into bash, so the manifest's downloadURL is
         // not enough there- this is what actually decides which build gets installed on linux.
         "app_update_linux_installer_url",
+        // `true` turns the app updates of this machine off: no update check at start, no update
+        // prompts. For machines where an administrator installs the updates, see update-electron.js.
+        "app_update_disabled",
         // Lets an admin instrument a non dev build, for the one day named. A date rather than a
         // flag because boot cannot read this file (no file reads on the boot path) and so reads a
         // cached copy instead- a date means a cache left behind after this file is gone is
