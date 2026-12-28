@@ -60,7 +60,9 @@
             const downloadURL = decodeURIComponent(getQueryStringParam('downloadURL'));
             const appdataDir = await window.__TAURI__.path.appLocalDataDir();
             console.log('InstallerDownloadURL:', downloadURL);
-            const argJson = JSON.stringify({downloadURL, appdataDir});
+            // electron=true: the download is the installer of the Electron app, see appUpdater/main.js
+            const isElectron = getQueryStringParam('electron') === 'true';
+            const argJson = JSON.stringify({downloadURL, appdataDir, isElectron});
             window.__TAURI__.path.resolveResource("src-node/installer/download-file.js")
                 .then(async nodeSrcPath=>{
                     // this is not supposed to work in linux.

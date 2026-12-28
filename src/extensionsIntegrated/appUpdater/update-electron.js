@@ -112,6 +112,27 @@ define(function (require, exports, module) {
         return `${os}-${platformArch}`;
     }
 
+    /**
+     * The update manifest of the Electron line, or null. Never throws: without it, updates go on
+     * with the manifest of this line.
+     */
+    async function _fetchElectronLineMetadata(overrideConfig) {
+        try {
+            const thisLineURL = overrideConfig.app_update_url || brackets.config.app_update_url || "";
+            const electronURL = overrideConfig.app_update_url_electron ||
+                (thisLineURL.includes("/tauri/") ? thisLineURL.replace("/tauri/", "/electron/") : null);
+            if(!electronURL){
+                return null;
+            }
+            const response = await fetch(electronURL);
+            const metadata = response.ok ? await response.json() : null;
+            return metadata && semver.valid(metadata.version) ? metadata : null;
+        } catch (e) {
+            console.error("Could not read the update manifest of the Electron line", e);
+            return null;
+        }
+    }
+
     async function getUpdateDetails() {
         const updatePlatformKey = await getUpdatePlatformKey();
         const updateDetails = {
@@ -128,7 +149,14 @@ define(function (require, exports, module) {
             // phoenix_override_config.json, see utils/SystemConfigOverride.js
             const overrideConfig = await SystemConfigOverride.getOverrides();
             const updateURL = overrideConfig.app_update_url || brackets.config.app_update_url;
-            const updateMetadata = await fetchJSON(updateURL);
+            let updateMetadata = await fetchJSON(updateURL);
+            // Releases of the Electron line (26 and up) publish their manifest under /electron/,
+            // this 5.5.x line under /tauri/. Read both and take the higher version, so that this
+            // build moves on to the Electron line. See appUpdater/main.js for windows and mac.
+            const electronMetadata = await _fetchElectronLineMetadata(overrideConfig);
+            if(electronMetadata && (!updateMetadata || semver.gt(electronMetadata.version, updateMetadata.version))){
+                updateMetadata = electronMetadata;
+            }
             // In Electron, binary version and loaded app version are always the same
             // since both are loaded at app start and only change after full restart
             const currentVersion = await window.electronAPI.getAppVersion();

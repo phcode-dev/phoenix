@@ -107,16 +107,73 @@ define(function (require, exports, module) {
             });
     }
 
-    function createTauriUpdateWindow(downloadURL) {
+    // ---- The move from the Tauri app to the Electron app ----
+    // The desktop app moved from Tauri to Electron. Tauri releases publish their update manifest
+    // under https://updates.phcode.io/tauri/, Electron releases under /electron/. This build reads
+    // both and takes the higher version. When that is an Electron release, it downloads the
+    // Electron installer and runs it at app quit:
+    //  - windows: the setup exe, started with `--updated /currentuser`. It removes this install.
+    //  - mac: the .app.tar.gz, installed by src-node/installer/electron-install-mac-update.js,
+    //    as `cp -r` of the Tauri flow breaks the symbolic links of an Electron app.
+    // Linux is not part of this, its online installer script decides what gets installed.
+    const ELECTRON_INSTALLER_PREFIX = "electron-"; // see src-node/installer/download-file.js
+    // the platform keys of the Electron manifest, by the tauri key
+    const ELECTRON_PLATFORM_KEY = {
+        "windows-x86_64": "windows-x64",
+        "darwin-x86_64": "darwin-x64",
+        "darwin-aarch64": "darwin-arm64"
+    };
+
+    function _getElectronUpdateURL(overrideConfig) {
+        if(overrideConfig.app_update_url_electron){
+            return overrideConfig.app_update_url_electron;
+        }
+        // from the overridden url if there is one, so that a test setup never reads the live file
+        const tauriURL = overrideConfig.app_update_url || brackets.config.app_update_url || "";
+        return tauriURL.includes("/tauri/") ? tauriURL.replace("/tauri/", "/electron/") : null;
+    }
+
+    /**
+     * The Electron release to move to, if there is one for this platform. Never throws: with no
+     * Electron manifest, or one that cannot be read, updates go on as Tauri updates.
+     * @returns {Promise<{version: string, notes: string, downloadURL: string}|null>}
+     */
+    async function _getElectronUpdate(overrideConfig, tauriPlatformKey) {
+        try {
+            const electronKey = ELECTRON_PLATFORM_KEY[tauriPlatformKey];
+            const electronURL = _getElectronUpdateURL(overrideConfig);
+            if(!electronKey || !electronURL){
+                return null;
+            }
+            const metadata = await fetchJSON(electronURL);
+            const platform = metadata && metadata.platforms && metadata.platforms[electronKey];
+            if(!metadata || !semver.valid(metadata.version) || !platform || !platform.url){
+                return null;
+            }
+            return {version: metadata.version, notes: metadata.notes, downloadURL: platform.url};
+        } catch (e) {
+            console.error("Could not read the Electron update manifest", e);
+            return null;
+        }
+    }
+
+    function _isElectronInstaller(installerPath) {
+        return !!installerPath && installerPath.split(/[\\/]/).pop().startsWith(ELECTRON_INSTALLER_PREFIX);
+    }
+
+    function createTauriUpdateWindow(downloadURL, isElectron) {
         if(updaterWindow){
             return;
         }
         Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'window', "create"+Phoenix.platform);
         // as we are a single instance app, and there can be multiple phoenix windows that comes in and goes out,
         // the updater lives in its own independent hidden window.
-        const url = downloadURL ?
+        let url = downloadURL ?
             `tauri-updater.html?stage=${Phoenix.config.environment}&downloadURL=${encodeURIComponent(downloadURL)}` :
             `tauri-updater.html?stage=${Phoenix.config.environment}`;
+        if(isElectron){
+            url = `${url}&electron=true`;
+        }
         updaterWindow = new window.__TAURI__.window.WebviewWindow(TAURI_UPDATER_WINDOW_LABEL, {
             url: url,
             title: "Desktop App Updater",
@@ -134,8 +191,8 @@ define(function (require, exports, module) {
         }
     }
 
-    async function doUpdate(downloadURL) {
-        createTauriUpdateWindow(downloadURL);
+    async function doUpdate(downloadURL, isElectron) {
+        createTauriUpdateWindow(downloadURL, isElectron);
         showOrHideUpdateIcon();
     }
 
@@ -156,6 +213,7 @@ define(function (require, exports, module) {
             shouldUpdate: false,
             updatePendingRestart: false,
             downloadURL: null,
+            isElectron: false, // the update is the move to the Electron app
             currentVersion: Phoenix.metadata.apiVersion,
             updateVersion: null,
             releaseNotesMarkdown: null,
@@ -169,7 +227,17 @@ define(function (require, exports, module) {
             // phoenix_override_config.json, see utils/SystemConfigOverride.js
             const overrideConfig = await SystemConfigOverride.getOverrides();
             const updateURL = overrideConfig.app_update_url || brackets.config.app_update_url;
-            const updateMetadata = await fetchJSON(updateURL);
+            let updateMetadata = await fetchJSON(updateURL);
+            const electronUpdate = await _getElectronUpdate(overrideConfig, updatePlatformKey);
+            if(electronUpdate && (!updateMetadata || semver.gt(electronUpdate.version, updateMetadata.version))){
+                console.log("The update is the Electron app", electronUpdate);
+                updateDetails.isElectron = true;
+                updateMetadata = {
+                    version: electronUpdate.version,
+                    notes: electronUpdate.notes,
+                    platforms: {[updatePlatformKey]: {url: electronUpdate.downloadURL}}
+                };
+            }
             const phoenixBinaryVersion = await NodeUtils.getPhoenixBinaryVersion();
             const phoenixLoadedAppVersion = Phoenix.metadata.apiVersion;
             if(semver.gt(updateMetadata.version, phoenixBinaryVersion)){
@@ -262,7 +330,7 @@ define(function (require, exports, module) {
                 }
                 if(option === Dialogs.DIALOG_BTN_OK && !updaterWindow){
                     Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'dialog', "okUpdate"+Phoenix.platform);
-                    doUpdate(updateDetails.downloadURL);
+                    doUpdate(updateDetails.downloadURL, updateDetails.isElectron);
                 }
             });
     }
@@ -313,7 +381,7 @@ define(function (require, exports, module) {
                 releaseNotesMarkdown: updateDetails.releaseNotesMarkdown,
                 updateVersion: updateDetails.updateVersion
             });
-            doUpdate(updateDetails.downloadURL);
+            doUpdate(updateDetails.downloadURL, updateDetails.isElectron);
         }
     }
 
@@ -456,7 +524,33 @@ define(function (require, exports, module) {
         });
     }
 
+    /**
+     * mac: installs the Electron app in place of this app. The node script unpacks the archive,
+     * checks that it has a valid signature and swaps the apps.
+     */
+    async function doMacElectronUpdate() {
+        const currentAppPath = await getCurrentMacAppPath();
+        if(!currentAppPath || !currentAppPath.endsWith(".app")){
+            throw new Error("Cannot resolve .app location to replace.");
+        }
+        const argJson = JSON.stringify({
+            installerDir: path.join(window._tauriBootVars.appLocalDir, 'installer'),
+            runningAppPath: currentAppPath
+        });
+        const nodeSrcPath = await window.__TAURI__.path
+            .resolveResource("src-node/installer/electron-install-mac-update.js");
+        const command = window.__TAURI__.shell.Command.sidecar('phnode', [nodeSrcPath, argJson]);
+        const result = await command.execute();
+        console.log("Electron app install:", result.code, result.stdout, result.stderr);
+        if(result.code !== 0){
+            throw new Error(`Electron app install exit with code ${result.code}: ${result.stderr}`);
+        }
+    }
+
     async function doMacUpdate() {
+        if(_isElectronInstaller(installerLocation)){
+            return doMacElectronUpdate();
+        }
         await _extractMacInstaller();
         const currentAppPath = await getCurrentMacAppPath();
         if(!currentAppPath || !installerLocation || !currentAppPath.endsWith(".app") ||

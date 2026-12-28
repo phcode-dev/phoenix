@@ -5,14 +5,19 @@ const path = require('path');
 const { exec } = require('child_process');
 
 const args = process.argv.slice(2); // Skip the first two elements
-const {downloadURL, appdataDir} = JSON.parse(args[0]);
+// isElectron: the download is the installer of the Electron app (the setup exe on windows, the
+// .app.tar.gz on mac), which this Tauri app moves to. See appUpdater/main.js.
+const {downloadURL, appdataDir, isElectron} = JSON.parse(args[0]);
 console.log("Download URL is: ", downloadURL);
 console.log("AppdataDir is: ", appdataDir);
 
 const EVENT_PROGRESS= "progress:";
 const EVENT_INSTALL_PATH= "InstallerPath,"; // its , here as separator as windows use c:// path style
 
-const fileName = path.basename(new URL(downloadURL).pathname);
+// The name prefix is how the install step at app quit knows that it has the Electron installer.
+// If changing, update launch-windows-installer.js and appUpdater/main.js too.
+const ELECTRON_INSTALLER_PREFIX = "electron-";
+const fileName = (isElectron ? ELECTRON_INSTALLER_PREFIX : "") + path.basename(new URL(downloadURL).pathname);
 const installerFolder = path.join(appdataDir, 'installer');
 const savePath = path.join(appdataDir, 'installer', fileName);
 let extractPath = null;
@@ -140,6 +145,15 @@ async function downloadFileIfNeeded() {
         }
         if(savePath.endsWith(".zip")){
             await extractZipFileWindows(savePath, extractPath);
+        } else if(savePath.endsWith(".exe")){
+            // the Electron installer is not zipped. Put it where the unzipped installer would be.
+            // As a hard link if possible: the file is large, and the download is kept so that it
+            // is not downloaded again.
+            try {
+                fs.linkSync(savePath, path.join(extractPath, fileName));
+            } catch (e) {
+                fs.copyFileSync(savePath, path.join(extractPath, fileName));
+            }
         }
         const dirContents = fs.readdirSync(extractPath);
         console.log("extracted dir contents: ", dirContents);
