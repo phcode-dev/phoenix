@@ -112,7 +112,7 @@ function getTranslationrequest(stringsToTranslate, lang) {
  */
 async function getTranslation(apiInput) {
     if (!CORE_AI_TRANSLATE_URL) {
-        throw new Error("No translation service: set CORE_AI_TRANSLATE_URL, or run `npm run translateLocal`. " +
+        throw new Error("No translation service: run `npm run translateLocal`, or set CORE_AI_TRANSLATE_URL for another one. " +
             "To only list what is not translated, run `npm run reportMissingTranslations`.");
     }
     const headers = { "Content-Type": "application/json" };

@@ -54,7 +54,7 @@ npm run translateLocal
 This runs both the Phoenix and Markdown viewer translation passes and updates the existing locale files
 and translation metadata. It works on Windows, macOS and Linux using the existing `cross-env`
 dependency. Another service that accepts the same request/response format can be used by setting
-`CORE_AI_TRANSLATE_URL` when running `npm run _translateStrings`; without that variable the command
+`CORE_AI_TRANSLATE_URL` and running `npx gulp translateStrings`; without that variable the task
 stops, as there is no default service. `CORE_AI_TRANSLATE_API_KEY` is sent as Basic authorization when
 set; an unauthenticated local service does not need it.
 
