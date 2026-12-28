@@ -22,7 +22,9 @@
 const fs = require('fs');
 const path = require('path');
 const CORE_AI_TRANSLATE_API_KEY = process.env.CORE_AI_TRANSLATE_API_KEY;
-const CORE_AI_TRANSLATE_URL = process.env.CORE_AI_TRANSLATE_URL || "https://translate.core.ai/translate";
+// The hosted core.ai translation service is gone, so there is no default: a service has to be named to translate.
+const CORE_AI_TRANSLATE_URL = process.env.CORE_AI_TRANSLATE_URL;
+const os = require('os');
 
 // A global accumulator object initialized to zero
 const globalUtilizationMetrics = {
@@ -109,6 +111,10 @@ function getTranslationrequest(stringsToTranslate, lang) {
  * @returns {Promise<any>} The JSON-parsed response from the API.
  */
 async function getTranslation(apiInput) {
+    if (!CORE_AI_TRANSLATE_URL) {
+        throw new Error("No translation service: set CORE_AI_TRANSLATE_URL, or run `npm run translateLocal`. " +
+            "To only list what is not translated, run `npm run reportMissingTranslations`.");
+    }
     const headers = { "Content-Type": "application/json" };
     if (CORE_AI_TRANSLATE_API_KEY) {
         headers.authorization = `Basic ${CORE_AI_TRANSLATE_API_KEY}`;
@@ -257,6 +263,73 @@ function getSortedObject(obj) {
 }
 
 /**
+ * Works out, without translating or writing anything, what a locale has and what it still needs.
+ * A string needs translating when it is new, when its English text changed since the last translation pass, or
+ * when the locale has no text for it, and no expert translation covers it.
+ *
+ * @param {string} lang - locale code
+ * @param {object} config - { nlsDir, sourceStrings, format }
+ * @return {{localeStringsJS: object, lastTranslated: object, translations: object,
+ *     updatedLastTranslatedJSON: object, pendingTranslate: object, changedKeys: string[]}} `pendingTranslate` maps
+ *     each key that needs translating to its English text; `changedKeys` are those of them that were translated
+ *     before from another English text.
+ * @private
+ */
+function _getLangState(lang, config) {
+    const { nlsDir, sourceStrings, format } = config;
+    const langDir = path.join(nlsDir, lang);
+
+    const expertTranslations = _getJson(path.join(langDir, 'expertTranslations.json'));
+    const lastTranslated = _getJson(path.join(langDir, 'lastTranslated.json'));
+
+    let localeStringsJS;
+    if (format === 'json') {
+        localeStringsJS = _getJson(path.join(langDir, 'strings.json'));
+    } else {
+        // a module that is already loaded would not call define() again and leave another locale's strings here
+        const stringsModule = require.resolve(path.resolve(langDir, 'strings'));
+        delete require.cache[stringsModule];
+        require(stringsModule);
+        localeStringsJS = requireDefinedStrings;
+    }
+
+    const translations = {}, updatedLastTranslatedJSON = {}, pendingTranslate = {}, changedKeys = [];
+    for(let rootKey of Object.keys(sourceStrings)){
+        if(!_isTranslatableKey(rootKey, sourceStrings)){
+            continue; // move on to next string
+        }
+        let englishStringToTranslate = sourceStrings[rootKey];
+        let lastTranslatedEnglishString = lastTranslated[rootKey];
+        if(englishStringToTranslate === lastTranslatedEnglishString){
+            // we have already translated this in the last pass.
+            // Load expert translation if there is one else we don't need to translate, use existing translation as is.
+            translations[rootKey] = expertTranslations[englishStringToTranslate] || localeStringsJS[rootKey];
+            if(translations[rootKey]){
+                updatedLastTranslatedJSON[rootKey] = englishStringToTranslate;
+            } else {
+                // we dont have a last local translation in locale strings.js file to use. this cannot happen
+                // except in a translation reset pass where we delete all translations and restart like when we moved
+                // to core.ai auto translate.
+                pendingTranslate[rootKey] = englishStringToTranslate;
+            }
+        } else {
+            // this is a new english string or there is a string change.
+            if(expertTranslations[englishStringToTranslate]){
+                // prefer expert translations over machine translations
+                translations[rootKey] = expertTranslations[englishStringToTranslate];
+                updatedLastTranslatedJSON[rootKey] = englishStringToTranslate;
+            } else {
+                pendingTranslate[rootKey] = englishStringToTranslate;
+                if(lastTranslatedEnglishString !== undefined){
+                    changedKeys.push(rootKey);
+                }
+            }
+        }
+    }
+    return { localeStringsJS, lastTranslated, translations, updatedLastTranslatedJSON, pendingTranslate, changedKeys };
+}
+
+/**
  * Auto translations scans the following files to determine which strings have changed and needs to be translated:
  * 1. nls/<lang>/lastTranslated.json holds the last root english strings that was automatically translated. This will be
  * used to compare with the current `root/strings.js`. We can determine which strings have changed from the last locale
@@ -285,48 +358,8 @@ async function _processLang(lang, config) {
     }
     const { nlsDir, sourceStrings, format, errorsFile } = config;
     const langDir = path.join(nlsDir, lang);
-
-    const expertTranslations = _getJson(path.join(langDir, 'expertTranslations.json'));
-    let lastTranslated = _getJson(path.join(langDir, 'lastTranslated.json'));
-
-    let localeStringsJS;
-    if (format === 'json') {
-        localeStringsJS = _getJson(path.join(langDir, 'strings.json'));
-    } else {
-        require(path.resolve(langDir, 'strings'));
-        localeStringsJS = requireDefinedStrings;
-    }
-
-    let translations = {}, updatedLastTranslatedJSON={}, pendingTranslate = {};
-    for(let rootKey of Object.keys(sourceStrings)){
-        if(!_isTranslatableKey(rootKey, sourceStrings)){
-            continue; // move on to next string
-        }
-        let englishStringToTranslate = sourceStrings[rootKey];
-        let lastTranslatedEnglishString = lastTranslated[rootKey];
-        if(englishStringToTranslate === lastTranslatedEnglishString){
-            // we have already translated this in the last pass.
-            // Load expert translation if there is one else we don't need to translate, use existing translation as is.
-            translations[rootKey] = expertTranslations[englishStringToTranslate] || localeStringsJS[rootKey];
-            if(translations[rootKey]){
-                updatedLastTranslatedJSON[rootKey] = englishStringToTranslate;
-            } else {
-                // we dont have a last local translation in locale strings.js file to use. this cannot happen
-                // except in a translation reset pass where we delete all translations and restart like when we moved
-                // to core.ai auto translate.
-                pendingTranslate[rootKey] = englishStringToTranslate;
-            }
-        } else {
-            // this is a new english string or there is a string change.
-            if(expertTranslations[englishStringToTranslate]){
-                // prefer expert translations over machine translations
-                translations[rootKey] = expertTranslations[englishStringToTranslate];
-                updatedLastTranslatedJSON[rootKey] = englishStringToTranslate;
-            } else {
-                pendingTranslate[rootKey] = englishStringToTranslate;
-            }
-        }
-    }
+    const { localeStringsJS, lastTranslated, translations, updatedLastTranslatedJSON,
+        pendingTranslate } = _getLangState(lang, config);
     //let translatedText = await _translateString(englishStringToTranslate, lang);
     console.log(`Translating ${Object.keys(pendingTranslate).length} strings to`, lang);
     const aiTranslations = await coreAiTranslate(pendingTranslate, lang, errorsFile);
@@ -494,7 +527,152 @@ async function translateMdviewer() {
     console.log("[mdviewer] mdviewer locale translation complete.");
 }
 
+// ---- report of what is not translated ----
+
+// GitHub refuses an issue body over 65536 characters; this leaves room for what the workflow adds to it.
+const REPORT_MAX_CHARS = 60000;
+// A hidden line that lets the workflow tell its own issue from any other.
+const REPORT_MARKER = '<!-- missing-translations-report -->';
+
+/**
+ * Lists the keys that need translating in the locales of one set of strings. Keys that are missing in exactly the
+ * same locales are put together, as most strings are missing everywhere at once.
+ *
+ * @param {object} config - { nlsDir, sourceStrings, format }
+ * @return {{langs: string[], keys: string[], changedKeys: string[]}[]} The group with the most locales first;
+ *     empty when every locale is fully translated. `changedKeys` are the keys of the group that some locale has
+ *     translated before from another English text.
+ * @private
+ */
+function _getMissingGroups(config) {
+    const langsOfKey = new Map(), changed = new Set();
+    for (const lang of _getAllNLSFolders(config.nlsDir).sort()) {
+        if (lang === 'root') {
+            continue;
+        }
+        const state = _getLangState(lang, config);
+        for (const key of Object.keys(state.pendingTranslate)) {
+            if (!langsOfKey.has(key)) {
+                langsOfKey.set(key, []);
+            }
+            langsOfKey.get(key).push(lang);
+        }
+        state.changedKeys.forEach(key => changed.add(key));
+    }
+    const groups = new Map();
+    for (const key of Array.from(langsOfKey.keys()).sort()) {
+        const langs = langsOfKey.get(key);
+        const signature = langs.join(',');
+        if (!groups.has(signature)) {
+            groups.set(signature, { langs, keys: [], changedKeys: [] });
+        }
+        groups.get(signature).keys.push(key);
+        if (changed.has(key)) {
+            groups.get(signature).changedKeys.push(key);
+        }
+    }
+    return Array.from(groups.values())
+        .sort((a, b) => b.langs.length - a.langs.length || b.keys.length - a.keys.length);
+}
+
+function _getMdviewerConfig() {
+    const enJsonPath = 'src-mdviewer/src/locales/en.json';
+    if (!fs.existsSync(enJsonPath)) {
+        return null;
+    }
+    return {
+        nlsDir: 'src-mdviewer/src/md-nls-autogenerated',
+        sourceStrings: getSortedObject(_flattenObject(_getJson(enJsonPath))),
+        format: 'json'
+    };
+}
+
+/**
+ * Writes the groups of one set of strings as Markdown, cutting the key lists short once the budget is used up.
+ *
+ * @param {string} title - heading of the section
+ * @param {string} sourceFile - the English file the keys come from
+ * @param {{langs: string[], keys: string[], changedKeys: string[]}[]} groups
+ * @param {{left: number}} budget - characters that may still be written, reduced by what this writes
+ * @return {string} Markdown, empty when there are no groups.
+ * @private
+ */
+function _renderMissingSection(title, sourceFile, groups, budget) {
+    if (!groups.length) {
+        return '';
+    }
+    const lines = [`## ${title}`, '', `English source: \`${sourceFile}\``, ''];
+    for (const group of groups) {
+        const changed = new Set(group.changedKeys);
+        lines.push(`### ${group.keys.length} ${group.keys.length === 1 ? 'key' : 'keys'} in ` +
+            `${group.langs.length} ${group.langs.length === 1 ? 'language' : 'languages'}`, '',
+            `**Languages:** ${group.langs.map(lang => `\`${lang}\``).join(', ')}`, '', '**Keys:**', '');
+        let written = 0;
+        for (const key of group.keys) {
+            const line = `- \`${key}\`${changed.has(key) ? ' (English text changed)' : ''}`;
+            if (budget.left < line.length + 1) {
+                break;
+            }
+            budget.left -= line.length + 1;
+            lines.push(line);
+            written++;
+        }
+        if (written < group.keys.length) {
+            lines.push(`- … and ${group.keys.length - written} more, left out to keep this within the size ` +
+                'GitHub allows. Run `npm run reportMissingTranslations` for the whole list.');
+        }
+        lines.push('');
+    }
+    return lines.join('\n');
+}
+
+/**
+ * Finds the strings that are not translated in the Phoenix and Markdown viewer locales and writes them as a
+ * Markdown report, for the issue the translation workflow keeps. Nothing is translated and no locale file changes.
+ *
+ * The report goes to the file named by `MISSING_TRANSLATIONS_REPORT`, by default `missing-translations.md` in the
+ * system's temporary folder. When nothing is missing, no file is left there.
+ *
+ * @return {Promise<{missingKeys: number, languages: number, reportFile: string}>} Distinct keys and locales that
+ *     are affected, over both sets of strings.
+ */
+async function reportMissingTranslations() {
+    const reportFile = process.env.MISSING_TRANSLATIONS_REPORT || path.join(os.tmpdir(), 'missing-translations.md');
+    const phoenixGroups = _getMissingGroups({ nlsDir: 'src/nls', sourceStrings: rootStrings, format: 'js' });
+    const mdviewerConfig = _getMdviewerConfig();
+    const mdviewerGroups = mdviewerConfig ? _getMissingGroups(mdviewerConfig) : [];
+
+    const keys = new Set(), langs = new Set();
+    for (const [prefix, groups] of [['phoenix:', phoenixGroups], ['mdviewer:', mdviewerGroups]]) {
+        for (const group of groups) {
+            group.keys.forEach(key => keys.add(prefix + key));
+            group.langs.forEach(lang => langs.add(lang));
+        }
+    }
+    const result = { missingKeys: keys.size, languages: langs.size, reportFile };
+    if (!keys.size) {
+        fs.rmSync(reportFile, { force: true });
+        console.log('All strings are translated in every locale.');
+        return result;
+    }
+
+    const budget = { left: REPORT_MAX_CHARS };
+    const report = [
+        REPORT_MARKER,
+        `**${keys.size} strings need translation, in ${langs.size} languages.**`,
+        'Missing translations detected. Please run translations with `npm run translateLocal`.',
+        _renderMissingSection('Phoenix', 'src/nls/root/strings.js', phoenixGroups, budget),
+        _renderMissingSection('Markdown viewer', 'src-mdviewer/src/locales/en.json', mdviewerGroups, budget)
+    ].filter(part => part !== '').join('\n\n').replace(/\n{3,}/g, '\n\n');
+    fs.mkdirSync(path.dirname(path.resolve(reportFile)), { recursive: true });
+    fs.writeFileSync(reportFile, report.trimEnd() + '\n');
+    console.log(report);
+    console.log(`\n${keys.size} strings need translation in ${langs.size} languages. Report: ${reportFile}`);
+    return result;
+}
+
 exports.translate = translate;
+exports.reportMissingTranslations = reportMissingTranslations;
 exports.translateMdviewer = translateMdviewer;
 exports.coreAiTranslate = coreAiTranslate;
 exports.shallowEqual = shallowEqual;

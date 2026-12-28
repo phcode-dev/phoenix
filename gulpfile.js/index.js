@@ -441,6 +441,13 @@ async function translateStrings() {
     await Translate.translateMdviewer();
 }
 
+/** List the strings that are not translated in the Phoenix and Markdown viewer locales, without translating.
+ * @return {Promise<void>} Resolves once the report is written.
+ */
+async function reportMissingTranslations() {
+    await Translate.reportMissingTranslations();
+}
+
 function _listFilesInDir(dir) {
     return new Promise((resolve, reject)=>{
         glob(dir + '/**/*', {
@@ -1156,6 +1163,7 @@ exports.zipTestFiles = series(prepareBuilderTestFixture, zipTestFiles);
 exports.serveExternal = series(exports.build, serveExternal);
 exports.serveExternal = series(exports.build, serveExternal);
 exports.translateStrings = series(translateStrings);
+exports.reportMissingTranslations = series(reportMissingTranslations);
 exports.default = series(exports.build);
 exports.patchVersionBump = series(patchVersionBump);
 exports.minorVersionBump = series(minorVersionBump);
