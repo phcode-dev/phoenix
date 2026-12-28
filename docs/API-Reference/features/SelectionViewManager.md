@@ -11,7 +11,7 @@ This can be used to provide interactive editor controls on a selected element.
 
 Extensions can register to provide previews with `SelectionViewManager.registerSelectionViewProvider` API.
 <img src = "https://user-images.githubusercontent.com/5336369/186434397-3db55789-6077-4d02-b4e2-78ef3f663399.png" alt="Phoenix code selection view" />
-<img src = "https://user-images.githubusercontent.com/5336369/186434671-c1b263e5-19a9-4a9d-8f90-507df5f881b5.gif" />
+<img src = "https://user-images.githubusercontent.com/5336369/186434671-c1b263e5-19a9-4a9d-8f90-507df5f881b5.gif" alt="A hello world popup follows the selection as the user highlights a word and then several lines of JavaScript." />
 
 ### See Related: QuickViewManager
 [features/QuickViewManager](https://github.com/phcode-dev/phoenix/wiki/QuickViewManager-API) is similar to
