@@ -58,6 +58,9 @@ define(function (require, exports, module) {
 
     const OVERRIDABLE_KEYS = [
         "app_update_url",
+        // the update manifest of the Electron app, which this Tauri app moves to. Without it the
+        // url is `app_update_url` with /tauri/ replaced by /electron/. See appUpdater/main.js
+        "app_update_url_electron",
         // linux installs by piping an installer script into bash, so the manifest's downloadURL is
         // not enough there- this is what actually decides which build gets installed on linux.
         "app_update_linux_installer_url",
