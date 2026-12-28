@@ -20,8 +20,21 @@
 
 /*global logger*/
 
-// Electron-specific app updater for Linux
-// Windows/Mac are not supported in Electron edge builds
+// App updater of the Electron app.
+//
+// All platforms read the same update json (`app_update_url`), which names the new version, the
+// release notes and the file to install per platform, and show the same dialogs.
+//
+// Linux: nothing is downloaded here. At quit an online installer script is run in a terminal.
+//
+// Windows and macOS: the update is downloaded in the background with a node script
+// (src-node/installer/electron-download-update.js) and installed when the app quits.
+//  - Windows: the setup exe of the release. At quit it is started with `--updated` and it then only
+//    shows its progress page. An install for all users of the computer asks for administrator
+//    rights at that point, so such an install only offers the update to users who can get them.
+//  - macOS: the `.app.tar.gz` of the release. At quit it is unpacked and put in place of the app.
+//  - The update must be signed by the publisher of the running app, or it is not installed.
+//  - A portable copy, or an app the user cannot replace, opens the download page instead.
 
 define(function (require, exports, module) {
     const AppInit = require("utils/AppInit"),
@@ -37,6 +50,7 @@ define(function (require, exports, module) {
         NotificationUI = require("widgets/NotificationUI"),
         TaskManager = require("features/TaskManager"),
         NativeApp           = require("utils/NativeApp"),
+        StringUtils         = require("utils/StringUtils"),
         BootGreetings       = require("utils/BootGreetings"),
         SystemConfigOverride = require("utils/SystemConfigOverride"),
         PreferencesManager  = require("preferences/PreferencesManager");
@@ -60,6 +74,117 @@ define(function (require, exports, module) {
     let isAutoUpdateFlow = true;
     let updateScheduled = false;
     let cachedUpdateDetails = null;
+
+    const IS_LINUX = brackets.platform === "linux";
+    // why this install cannot update itself. Set by isUpgradableLocation()
+    let needsAdminToUpdate = false;
+
+    // ---- running a helper process (windows and mac update steps) ----
+    const processListeners = new Map(); // instanceId -> {onLine, resolve}
+    let processEventsAttached = false;
+    function _attachProcessEvents() {
+        if(processEventsAttached){
+            return;
+        }
+        processEventsAttached = true;
+        window.electronAppAPI.onProcessStdout((id, line) => {
+            const listener = processListeners.get(id);
+            if(listener){
+                listener.output.push(line);
+                listener.onLine && listener.onLine(line);
+            }
+        });
+        window.electronAppAPI.onProcessStderr((id, data) => {
+            const listener = processListeners.get(id);
+            if(listener){
+                listener.errors.push(data);
+                console.error("update helper:", data);
+            }
+        });
+        function done(id, code) {
+            const listener = processListeners.get(id);
+            if(listener){
+                processListeners.delete(id);
+                listener.resolve({code, output: listener.output, errors: listener.errors.join("")});
+            }
+        }
+        window.electronAppAPI.onProcessClose((id, data) => done(id, data.code));
+        window.electronAppAPI.onProcessError((id) => done(id, -1));
+    }
+
+    /**
+     * Runs a program and waits for it to end. Never rejects.
+     * @param {string} command
+     * @param {string[]} args
+     * @param {function(string)} [onLine] called for each line the program prints
+     * @returns {Promise<{code: number, output: string[], errors: string}>} code is -1 if it did not start
+     */
+    function _runProcess(command, args, onLine) {
+        _attachProcessEvents();
+        return new Promise(resolve => {
+            window.electronAppAPI.spawnProcess(command, args)
+                .then(instanceId => {
+                    processListeners.set(instanceId, {onLine, resolve, output: [], errors: []});
+                })
+                .catch(err => {
+                    console.error("Could not start update helper", command, err);
+                    resolve({code: -1, output: [], errors: String(err)});
+                });
+        });
+    }
+
+    /**
+     * Runs one of the update scripts in src-node/installer with phnode.
+     * @param {string} scriptName
+     * @param {Object} params given to the script as json
+     * @param {function(string)} [onLine]
+     */
+    async function _runInstallerScript(scriptName, params, onLine) {
+        const phNodePath = await window.electronAPI.getPhNodePath();
+        const srcNodePath = await window.electronAPI.getSrcNodePath();
+        const sep = window.electronFSAPI.path.sep;
+        const scriptPath = `${srcNodePath}${sep}installer${sep}${scriptName}`;
+        return _runProcess(phNodePath, [scriptPath, JSON.stringify(params)], onLine);
+    }
+
+    // The folder the update is downloaded to. One for all windows: any of them can be the one
+    // that installs the update at quit.
+    async function _getInstallerDir() {
+        const sep = window.electronFSAPI.path.sep;
+        let appDataDir = await window.electronFSAPI.appLocalDataDir();
+        if(!appDataDir.endsWith(sep)){
+            appDataDir = appDataDir + sep;
+        }
+        return `${appDataDir}installer`;
+    }
+
+    /**
+     * Deletes the download of the last update (on Windows the setup exe stays behind after it
+     * has installed). Called when the app is up to date, as no window can be downloading or
+     * waiting to install an update then.
+     */
+    async function _cleanInstallerDirSilent() {
+        if(IS_LINUX){
+            return;
+        }
+        try {
+            await window.electronFSAPI.fsRmdir(await _getInstallerDir(), {recursive: true, force: true});
+        } catch (e) {
+            console.error("Could not delete the update download folder", e);
+        }
+    }
+
+    // mac: /Applications/Phoenix Code.app, from the path of the binary in it
+    async function _getMacAppPath() {
+        const execPath = await window.electronAPI.getExecutablePath();
+        const appEnd = execPath.indexOf(".app/");
+        return appEnd === -1 ? null : execPath.substring(0, appEnd + 4);
+    }
+
+    // what the update scripts check the signature of the update against
+    async function _getRunningAppPath() {
+        return brackets.platform === "mac" ? _getMacAppPath() : window.electronAPI.getExecutablePath();
+    }
 
     function showOrHideUpdateIcon() {
         if(updateScheduled && !updateTask) {
@@ -132,7 +257,8 @@ define(function (require, exports, module) {
             // In Electron, binary version and loaded app version are always the same
             // since both are loaded at app start and only change after full restart
             const currentVersion = await window.electronAPI.getAppVersion();
-            if(semver.gt(updateMetadata.version, currentVersion)){
+            // no update file: nothing has been released for this channel yet
+            if(updateMetadata && updateMetadata.version && semver.gt(updateMetadata.version, currentVersion)){
                 console.log("Update available: ", updateMetadata, "Detected platform: ", updatePlatformKey);
                 PreferencesManager.setViewState(KEY_UPDATE_AVAILABLE, true);
                 updateDetails.shouldUpdate = true;
@@ -155,13 +281,78 @@ define(function (require, exports, module) {
         return updateDetails;
     }
 
+    async function _fileExists(platformPath) {
+        try {
+            const stat = await window.electronFSAPI.fsStat(platformPath);
+            return !!stat && !stat.__fsError;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    // windows: can this user get administrator rights (member of the Administrators group)?
+    async function _canWindowsUserElevate() {
+        const result = await _runProcess("whoami", ["/groups", "/fo", "csv", "/nh"]);
+        return result.code === 0 && result.output.join("\n").includes("S-1-5-32-544");
+    }
+
+    async function _isWindowsUpgradable() {
+        const isPackaged = await window.electronAPI.isPackaged();
+        const execPath = await window.electronAPI.getExecutablePath();
+        if(!isPackaged || !execPath) {
+            return false;
+        }
+        // the installer puts "Uninstall <app name>.exe" next to the app. A portable copy has none.
+        const lastSep = execPath.lastIndexOf("\\");
+        const installDir = execPath.substring(0, lastSep + 1);
+        const appName = execPath.substring(lastSep + 1).replace(/\.exe$/i, "");
+        if(!await _fileExists(`${installDir}Uninstall ${appName}.exe`)){
+            return false;
+        }
+        if(await _isWindowsAllUsersInstall()){
+            // the installer will ask for administrator rights
+            needsAdminToUpdate = !await _canWindowsUserElevate();
+            return !needsAdminToUpdate;
+        }
+        return true;
+    }
+
+    // windows: an install for the user is in the user's own folder, one for all users is not
+    async function _isWindowsAllUsersInstall() {
+        const execPath = await window.electronAPI.getExecutablePath();
+        let homeDir = await window.electronFSAPI.homeDir();
+        if (!homeDir.endsWith("\\")) {
+            homeDir = homeDir + "\\";
+        }
+        return !execPath.toLowerCase().startsWith(homeDir.toLowerCase());
+    }
+
+    async function _isMacUpgradable() {
+        const isPackaged = await window.electronAPI.isPackaged();
+        const appPath = await _getMacAppPath();
+        if(!isPackaged || !appPath) {
+            return false;
+        }
+        const result = await _runInstallerScript("electron-install-mac-update.js",
+            {checkWritable: true, runningAppPath: appPath});
+        return result.code === 0;
+    }
+
     /**
      * Check if we're at an upgradable location.
-     * For Electron on Linux, we require the AppImage to be in ~/.phoenix-code/
-     * (the path the installer.sh writes to).
+     * Linux: we require the AppImage to be in ~/.phoenix-code/ (the path the installer.sh writes to).
+     * Windows: an installed app (not a portable copy). An install for all users needs a user
+     * who can get administrator rights.
+     * macOS: an app that this user can replace.
      */
     async function isUpgradableLocation() {
         try {
+            if (brackets.platform === "win") {
+                return await _isWindowsUpgradable();
+            }
+            if (brackets.platform === "mac") {
+                return await _isMacUpgradable();
+            }
             const installedPath = await window.electronAPI.getInstalledAppPath();
             if (!installedPath) {
                 return false;
@@ -189,6 +380,63 @@ define(function (require, exports, module) {
             return [updateLater, getItNow];
         }
         return [updateLater, updateOnExit];
+    }
+
+    function _updateFailed(reason, showDialog) {
+        console.error("App update failed:", reason);
+        logger.reportErrorMessage(`Electron app update failed: ${reason}`);
+        Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'fail', Phoenix.platform);
+        updateFailed = true;
+        updateScheduled = true; // keeps the failed task in the status bar
+        showOrHideUpdateIcon();
+        updateTask.setFailed();
+        updateTask.setMessage(Strings.UPDATE_FAILED_TITLE);
+        if(showDialog){
+            Dialogs.showInfoDialog(Strings.UPDATE_FAILED_TITLE, Strings.UPDATE_FAILED_MESSAGE);
+        }
+    }
+
+    /**
+     * Windows and macOS: downloads the update while the user works on, shows the progress in the
+     * status bar and schedules the install for the quit. Linux has nothing to download.
+     */
+    async function downloadAndScheduleUpdate(updateDetails) {
+        if(IS_LINUX){
+            return scheduleUpdate(updateDetails);
+        }
+        if(updateScheduled){
+            return;
+        }
+        updateScheduled = true;
+        cachedUpdateDetails = updateDetails;
+        showOrHideUpdateIcon(); // creates the task
+        if(!updateDetails.downloadURL){
+            // the release has nothing for this platform
+            _updateFailed(`no download for ${updateDetails.updatePlatform}`, !isAutoUpdateFlow);
+            return;
+        }
+        updateTask.setMessage(Strings.UPDATE_DOWNLOADING);
+        Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'download', Phoenix.platform);
+        const result = await _runInstallerScript("electron-download-update.js", {
+            downloadURL: updateDetails.downloadURL,
+            installerDir: await _getInstallerDir(),
+            runningAppPath: await _getRunningAppPath()
+        }, line => {
+            // "progress:<percent>:<total MB>"
+            if(line.startsWith("progress:")){
+                const [, percent, totalMB] = line.split(":");
+                updateTask.setProgressPercent(Number(percent));
+                updateTask.setMessage(StringUtils.format(Strings.UPDATE_DOWNLOAD_PROGRESS,
+                    Math.floor(totalMB * percent / 100), totalMB));
+            }
+        });
+        if(result.code !== 0 || !result.output.some(line => line.startsWith("InstallerPath,"))){
+            _updateFailed(result.code === 2 ? `signature check: ${result.errors}` :
+                `download exit ${result.code} ${result.errors}`, !isAutoUpdateFlow);
+            return;
+        }
+        Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'downloaded', Phoenix.platform);
+        return scheduleUpdate(updateDetails);
     }
 
     async function scheduleUpdate(updateDetails) {
@@ -228,7 +476,7 @@ define(function (require, exports, module) {
                 }
                 if(option === Dialogs.DIALOG_BTN_OK && !updateScheduled){
                     Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'dialog', "okUpdate"+Phoenix.platform);
-                    scheduleUpdate(updateDetails);
+                    downloadAndScheduleUpdate(updateDetails);
                 }
             });
     }
@@ -241,6 +489,17 @@ define(function (require, exports, module) {
         }
         if(updateTask){
             $("#status-tasks .btn-dropdown").click();
+            return;
+        }
+        const overrideConfig = await SystemConfigOverride.getOverrides();
+        if(overrideConfig.app_update_disabled === true){
+            // an administrator has turned the updates of this machine off
+            PreferencesManager.setViewState(KEY_UPDATE_AVAILABLE, false);
+            showOrHideUpdateIcon();
+            if(!isAutoUpdate){
+                Dialogs.showInfoDialog(Strings.UPDATE_MANAGED_BY_ADMIN_TITLE,
+                    Strings.UPDATE_DISABLED_BY_ADMIN_MESSAGE);
+            }
             return;
         }
         const updateDetails = await getUpdateDetails();
@@ -258,6 +517,7 @@ define(function (require, exports, module) {
             return;
         }
         if(!updateDetails.shouldUpdate){
+            _cleanInstallerDirSilent();
             (!isAutoUpdate) && Dialogs.showInfoDialog(Strings.UPDATE_NOT_AVAILABLE_TITLE, Strings.UPDATE_UP_TO_DATE);
             return;
         }
@@ -266,6 +526,17 @@ define(function (require, exports, module) {
             return;
         }
         const isUpgradableLoc = await isUpgradableLocation();
+        if(needsAdminToUpdate){
+            // Installed for all users of the computer, and this user cannot get the administrator
+            // rights that the installer needs. Do not nag: only say so when the user asks.
+            PreferencesManager.setViewState(KEY_UPDATE_AVAILABLE, false);
+            showOrHideUpdateIcon();
+            if(!isAutoUpdate){
+                Dialogs.showInfoDialog(Strings.UPDATE_MANAGED_BY_ADMIN_TITLE,
+                    Strings.UPDATE_NEEDS_ADMIN_MESSAGE);
+            }
+            return;
+        }
         if(!isUpgradableLoc || !isAutoUpdate) {
             _updateWithConfirmDialog(isUpgradableLoc, updateDetails);
         } else if(!updateScheduled) {
@@ -274,7 +545,7 @@ define(function (require, exports, module) {
                 releaseNotesMarkdown: updateDetails.releaseNotesMarkdown,
                 updateVersion: updateDetails.updateVersion
             });
-            scheduleUpdate(updateDetails);
+            downloadAndScheduleUpdate(updateDetails);
         }
     }
 
@@ -382,20 +653,60 @@ define(function (require, exports, module) {
         });
     }
 
+    /**
+     * Windows: starts the downloaded setup exe, which installs after the app has closed.
+     * `--updated` makes it show only its progress page.
+     */
+    async function launchWindowsInstaller() {
+        const installMode = await _isWindowsAllUsersInstall() ? "/allusers" : "/currentuser";
+        const result = await _runInstallerScript("electron-launch-windows-installer.js", {
+            installerDir: await _getInstallerDir(),
+            runningAppPath: await _getRunningAppPath(),
+            installerArgs: ["--updated", installMode]
+        });
+        if(result.code !== 0){
+            throw new Error(`Could not start the installer (exit ${result.code}) ${result.errors}`);
+        }
+    }
+
+    /**
+     * macOS: unpacks the downloaded app and puts it in place of the running one. This takes a
+     * while, so a dialog is shown until it is done.
+     */
+    async function installMacUpdate() {
+        const dialog = Dialogs.showModalDialog(DefaultDialogs.DIALOG_ID_INFO, Strings.UPDATE_INSTALLING,
+            Strings.UPDATE_INSTALLING_MESSAGE,
+            [{ className: "forced-hidden", id: Dialogs.DIALOG_BTN_OK, text: Strings.OK }], false);
+        const result = await _runInstallerScript("electron-install-mac-update.js", {
+            installerDir: await _getInstallerDir(),
+            runningAppPath: await _getRunningAppPath()
+        });
+        dialog.close();
+        if(result.code !== 0){
+            throw new Error(`Could not install the update (exit ${result.code}) ${result.errors}`);
+        }
+    }
+
     async function quitTimeAppUpdateHandler() {
-        if(!updateScheduled){
+        if(!updateScheduled || updateFailed){
             return;
         }
         // Clear the scheduled flag in shared state
         await window.electronAPI.setUpdateScheduled(false);
-        console.log("Launching external terminal for update");
+        console.log("Installing the update at quit");
         try {
-            await launchLinuxUpdater(await _resolveLinuxInstallerURL());
+            if (brackets.platform === "win") {
+                await launchWindowsInstaller();
+            } else if (brackets.platform === "mac") {
+                await installMacUpdate();
+            } else {
+                await launchLinuxUpdater(await _resolveLinuxInstallerURL());
+            }
             Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'install', 'launched' + Phoenix.platform);
             // Success: the terminal is now the user's UI. Let the quit proceed.
         } catch (err) {
-            console.error("Failed to launch installer terminal:", err);
-            logger.reportError(err, "Failed to launch installer terminal at quit time");
+            console.error("Failed to install the update at quit:", err);
+            logger.reportError(err, "Failed to install the update at quit time");
             Metrics.countEvent(Metrics.EVENT_TYPE.UPDATES, 'install', 'launchFailed' + Phoenix.platform);
             // Block the quit on a failure dialog. This both surfaces the error
             // to the user AND gives the async metrics/Bugsnag calls above time
@@ -421,12 +732,6 @@ define(function (require, exports, module) {
 
     AppInit.appReady(async function () {
         if(!window.__ELECTRON__ || Phoenix.isTestWindow) {
-            _unblockUpdaterGate();
-            return;
-        }
-        // Electron updates only supported on Linux currently
-        if (brackets.platform !== "linux") {
-            console.error("App updates not yet implemented on this platform in Electron builds!");
             _unblockUpdaterGate();
             return;
         }
