@@ -33,7 +33,8 @@
 //    shows its progress page. An install for all users of the computer asks for administrator
 //    rights at that point, so such an install only offers the update to users who can get them.
 //  - macOS: the `.app.tar.gz` of the release. At quit it is unpacked and put in place of the app.
-//  - The update must be signed by the publisher of the running app, or it is not installed.
+//  - The update must have a valid code signature, or it is not installed. The publisher is not
+//    compared with that of the running app.
 //  - A portable copy, or an app the user cannot replace, opens the download page instead.
 
 define(function (require, exports, module) {

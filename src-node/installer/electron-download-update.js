@@ -3,8 +3,8 @@
  * Usage: phnode electron-download-update.js '{"downloadURL": "...", "installerDir": "...", "runningAppPath": "..."}'
  *
  * Prints `progress:<percent>:<total MB>` while it downloads, and `InstallerPath,<file>` at the end.
- * Windows: the installer must be signed by the publisher of the running app (runningAppPath is its
- * exe). The macOS app is checked when it is unpacked, see electron-install-mac-update.js.
+ * Windows: the installer must have a valid signature (runningAppPath is the exe of the app, an
+ * app that is not signed skips the check). The macOS app is checked when it is unpacked, see electron-install-mac-update.js.
  * Exit code 0: downloaded. 2: the signature check failed. 1: any other error.
  */
 const { pipeline } = require('stream/promises');
