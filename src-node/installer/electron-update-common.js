@@ -42,24 +42,22 @@ function getWindowsSigner(filePath) {
 }
 
 /**
- * Checks that a downloaded Windows installer is signed by the publisher of the running app.
+ * Checks that a downloaded Windows installer has a valid signature: it is signed with a
+ * certificate that Windows trusts, and was not changed after that. The name in the certificate
+ * is not compared, so that a new certificate of ours can never block updates.
  * An app that is not signed itself (a local build) accepts any installer.
  * @param {string} installerPath
- * @param {string} runningExePath
+ * @param {string|null} runningExePath null if not known: the installer is then always checked
  * @returns {string|null} null if the installer can be trusted, else the reason
  */
 function checkWindowsInstaller(installerPath, runningExePath) {
-    const running = getWindowsSigner(runningExePath);
-    if (!running.valid || !running.publisher) {
+    if (runningExePath && !getWindowsSigner(runningExePath).valid) {
         console.log('The running app is not signed, the signature of the installer is not checked.');
         return null;
     }
     const installer = getWindowsSigner(installerPath);
     if (!installer.valid) {
         return 'the installer has no valid signature';
-    }
-    if (installer.publisher !== running.publisher) {
-        return `the installer is signed by "${installer.publisher}", the app by "${running.publisher}"`;
     }
     console.log(`The installer is signed by ${installer.publisher}.`);
     return null;
@@ -79,15 +77,16 @@ function getMacTeamId(appPath) {
 }
 
 /**
- * Checks that a downloaded macOS app is intact and signed by the team that signed the running app.
+ * Checks that a downloaded macOS app has a valid signature of a developer: its files are as
+ * they were signed, and it is signed with a Developer ID (it has a team). The team is not
+ * compared with that of the running app, so that a change on our side can never block updates.
  * An app that is not signed itself (a local build) accepts any app.
  * @param {string} newAppPath
  * @param {string} runningAppPath
  * @returns {string|null} null if the new app can be trusted, else the reason
  */
 function checkMacApp(newAppPath, runningAppPath) {
-    const runningTeam = getMacTeamId(runningAppPath);
-    if (!runningTeam) {
+    if (!getMacTeamId(runningAppPath)) {
         console.log('The running app is not signed, the signature of the update is not checked.');
         return null;
     }
@@ -95,10 +94,10 @@ function checkMacApp(newAppPath, runningAppPath) {
     if (verify.status !== 0) {
         return `the signature of the update is not valid: ${(verify.stderr || '').trim()}`;
     }
-    if (getMacTeamId(newAppPath) !== runningTeam) {
-        return 'the update is not signed by the developer of the app';
+    if (!getMacTeamId(newAppPath)) {
+        return 'the update is not signed by a developer';
     }
-    console.log('The update is signed by the developer of the app.');
+    console.log('The update has a valid signature.');
     return null;
 }
 
