@@ -228,6 +228,35 @@ define(function (require, exports, module) {
                 expect(QuickViewManager.isQuickViewShown()).toBeFalse();
             });
 
+            it("keeps the popover on a scroll outside the editor that leaves its text in place", async function () {
+                await showPopoverAtPos(3, 12);
+                const tabBar = testWindow.document.querySelector("#editor-holder .phoenix-tab-bar");
+                expect(tabBar).not.toBeNull();
+                expect(tabBar.contains(editor.getRootElement())).toBeFalse();
+                // The tab bar scrolls to its active tab a few frames after a file opens, and the pane gets a
+                // scroll event with it.
+                tabBar.dispatchEvent(new testWindow.Event("scroll"));
+                expect(QuickViewManager.isQuickViewShown()).toBeTrue();
+                const pane = editor.getRootElement().parentElement;
+                pane.dispatchEvent(new testWindow.Event("scroll"));
+                expect(QuickViewManager.isQuickViewShown()).toBeTrue();
+                QuickViewManager.hideQuickView();
+            });
+
+            it("dismisses the popover on a scroll outside the editor that moves its text", async function () {
+                await showPopoverAtPos(3, 12);
+                const root = editor.getRootElement(), pane = root.parentElement;
+                const oldMargin = root.style.marginTop;
+                try {
+                    // As a scroll of what the editor is in does.
+                    root.style.marginTop = "20px";
+                    pane.dispatchEvent(new testWindow.Event("scroll"));
+                    expect(QuickViewManager.isQuickViewShown()).toBeFalse();
+                } finally {
+                    root.style.marginTop = oldMargin;
+                }
+            });
+
             it("popover is dismissed on escape key press", async function () {
                 let $popover  = testWindow.$("#quick-view-container");
                 expect($popover.length).toEqual(1);

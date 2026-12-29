@@ -527,6 +527,15 @@ define(function (require, exports, module) {
     }
 
     /**
+     * Where the line of the preview's text starts in the window, to tell whether a scroll moved the text. The
+     * start of the line is taken as a provider may draw into the line itself, which moves the text after it.
+     * @private
+     */
+    function _getAnchor(popover) {
+        return popover.editor.charCoords({line: popover.start.line, ch: 0}, "window");
+    }
+
+    /**
      * Changes the current hidden popoverState to visible, showing it in the UI and highlighting
      * its matching text in the editor.
      * @private
@@ -549,6 +558,7 @@ define(function (require, exports, module) {
             if (!popoverState) {
                 return;
             }
+            popoverState.anchor = _getAnchor(popoverState);
             popoverState.results.forEach(result => {
                 if (result.onShown) {
                     result.onShown();
@@ -745,6 +755,16 @@ define(function (require, exports, module) {
         const wrapper = target.tagName === "TEXTAREA" && target.closest(".CodeMirror");
         if (wrapper && wrapper.CodeMirror && wrapper.CodeMirror.getInputField() === target) {
             return;
+        }
+        // A scroll outside the editor makes the preview stale only if it moved the text that the preview points
+        // at. The tab bar scrolls to its active tab a few frames after a file opens, and the pane gets a scroll
+        // event with it although nothing in it moves: neither may take away a preview shown in between.
+        if (popoverState && popoverState.visible && popoverState.anchor &&
+                !popoverState.editor.getRootElement().contains(target)) {
+            const anchor = _getAnchor(popoverState);
+            if (anchor.left === popoverState.anchor.left && anchor.top === popoverState.anchor.top) {
+                return;
+            }
         }
         hidePreview();
     }
