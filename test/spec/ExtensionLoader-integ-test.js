@@ -97,6 +97,29 @@ define(function (require, exports, module) {
          * What the test window has when the custom theme did not show up, to tell apart a window that
          * did not reload, an extension that was not loaded and a theme that was loaded under another name.
          */
+        const themeLoadLogs = [];
+
+        /**
+         * Keeps what the test window logs as errors and warnings. The window is reloaded to load the theme
+         * and gets a new console with it, so this is called on every poll of the wait.
+         */
+        function _captureThemeLoadLogs() {
+            const testConsole = testWindow && testWindow.console;
+            if (!testConsole || testConsole._themeLoadCaptured) {
+                return;
+            }
+            testConsole._themeLoadCaptured = true;
+            ["error", "warn"].forEach(level => {
+                const original = testConsole[level];
+                testConsole[level] = function (...args) {
+                    if (themeLoadLogs.length < 40) {
+                        themeLoadLogs.push(`${level}: ${args.map(String).join(" ").slice(0, 300)}`);
+                    }
+                    return original.apply(testConsole, args);
+                };
+            });
+        }
+
         async function _themeNotLoadedMessage() {
             const state = {};
             try {
@@ -119,6 +142,24 @@ define(function (require, exports, module) {
                         });
                     });
                 });
+                // Whether the window is the one that was reloaded with the theme, and what the app got when it
+                // asked for the copied files.
+                state.href = testWindow.location.href;
+                const copied = state.copiedTheme.split(":")[0];
+                const baseURL = Phoenix.VFS.getVirtualServingURLForPath(`${devTempDir}/theme/${copied}`);
+                state.baseURL = baseURL;
+                state.served = await Promise.all(["package.json", "theme.css"].map(async name => {
+                    try {
+                        const response = await fetch(`${baseURL}/${name}`);
+                        return `${name}: ${response.status}, ${(await response.text()).length} chars`;
+                    } catch (e) {
+                        return `${name}: ${e}`;
+                    }
+                }));
+                const loader = test && test.ExtensionLoader;
+                state.sourcePath = loader ?
+                    loader.getSourcePathForExtension(`${devTempDir}/theme/${copied}/theme.css`) : "no ExtensionLoader";
+                state.logs = themeLoadLogs;
             } catch (e) {
                 state.error = String(e);
             }
@@ -137,6 +178,7 @@ define(function (require, exports, module) {
                 if(!testWindow){
                     return false;
                 }
+                _captureThemeLoadLogs();
                 const ThemeManager = testWindow.brackets && testWindow.brackets.test && testWindow.brackets.test.ThemeManager;
                 if(!ThemeManager){
                     return false;
