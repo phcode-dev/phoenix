@@ -74,7 +74,8 @@
     "table": "Tabel",
     "task_list": "Listă de sarcini",
     "text_formatting": "Formatare text",
-    "underline": "Subliniere ({mod}+U)"
+    "underline": "Subliniere ({mod}+U)",
+    "more_formatting": "Mai multe opțiuni de formatare"
   },
   "help": {
     "editing": "Editare",

@@ -69,6 +69,7 @@
   "help.shortcuts": "کیبورڈ شارٹ کٹ",
   "image.delete": "تصویر حذف کریں",
   "image.edit": "تصویر کا یو آر ایل ترمیم کریں",
+  "image.view": "تصویر دیکھیں",
   "image_dialog.alt_placeholder": "تصویر کی تفصیل",
   "image_dialog.insert": "داخل کریں",
   "image_dialog.title": "تصویر کا یو آر ایل داخل کریں",
@@ -199,5 +200,5 @@
   "welcome.open_button": "فائل کھولیں",
   "welcome.subtitle": "ایک خوبصورت مارک ڈاؤن ویوئر",
   "welcome.title": "Kern",
-  "image.view": "تصویر دیکھیں"
+  "format.more_formatting": "فارمیٹنگ کے مزید اختیارات"
 }

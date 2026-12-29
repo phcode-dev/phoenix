@@ -69,6 +69,7 @@
   "help.shortcuts": "Sneltoetsen",
   "image.delete": "Afbeelding verwijderen",
   "image.edit": "Afbeeldings-URL bewerken",
+  "image.view": "Afbeelding bekijken",
   "image_dialog.alt_placeholder": "Afbeeldingsbeschrijving",
   "image_dialog.insert": "Invoegen",
   "image_dialog.title": "Afbeeldings-URL invoegen",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Bestand openen",
   "welcome.subtitle": "Een prachtige Markdown-viewer",
   "welcome.title": "Kern",
-  "image.view": "Afbeelding bekijken"
+  "format.more_formatting": "Meer opmaak"
 }

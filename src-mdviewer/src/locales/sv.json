@@ -74,7 +74,8 @@
     "table": "Tabell",
     "task_list": "Att göra-lista",
     "text_formatting": "Textformatering",
-    "underline": "Understruken ({mod}+U)"
+    "underline": "Understruken ({mod}+U)",
+    "more_formatting": "Mer formatering"
   },
   "help": {
     "editing": "Redigering",

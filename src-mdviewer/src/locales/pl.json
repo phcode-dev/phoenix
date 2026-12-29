@@ -74,7 +74,8 @@
     "table": "Tabela",
     "task_list": "Lista zadań",
     "text_formatting": "Formatowanie tekstu",
-    "underline": "Podkreślenie ({mod}+U)"
+    "underline": "Podkreślenie ({mod}+U)",
+    "more_formatting": "Więcej opcji formatowania"
   },
   "help": {
     "editing": "Edycja",

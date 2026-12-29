@@ -74,7 +74,8 @@
     "table": "テーブル",
     "task_list": "タスクリスト",
     "text_formatting": "テキスト書式設定",
-    "underline": "下線 ({mod}+U)"
+    "underline": "下線 ({mod}+U)",
+    "more_formatting": "その他の書式設定"
   },
   "help": {
     "editing": "編集",

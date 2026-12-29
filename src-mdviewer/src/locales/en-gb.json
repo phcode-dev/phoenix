@@ -74,7 +74,8 @@
     "table": "Table",
     "task_list": "Task list",
     "text_formatting": "Text formatting",
-    "underline": "Underline ({mod}+U)"
+    "underline": "Underline ({mod}+U)",
+    "more_formatting": "More formatting"
   },
   "help": {
     "editing": "Editing",

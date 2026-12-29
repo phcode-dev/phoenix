@@ -69,6 +69,7 @@
   "help.shortcuts": "鍵盤快捷鍵",
   "image.delete": "刪除圖片",
   "image.edit": "編輯圖片 URL",
+  "image.view": "檢視圖片",
   "image_dialog.alt_placeholder": "圖片說明",
   "image_dialog.insert": "插入",
   "image_dialog.title": "插入圖片 URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "開啟檔案",
   "welcome.subtitle": "精美的 Markdown 檢視器",
   "welcome.title": "Kern",
-  "image.view": "檢視圖片"
+  "format.more_formatting": "更多格式設定"
 }

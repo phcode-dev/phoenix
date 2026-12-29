@@ -74,7 +74,8 @@
     "table": "Taulukko",
     "task_list": "Tehtäväluettelo",
     "text_formatting": "Tekstin muotoilu",
-    "underline": "Alleviivaus ({mod}+U)"
+    "underline": "Alleviivaus ({mod}+U)",
+    "more_formatting": "Lisää muotoiluvaihtoehtoja"
   },
   "help": {
     "editing": "Muokkaus",

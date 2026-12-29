@@ -69,6 +69,7 @@
   "help.shortcuts": "Tastaturgenveje",
   "image.delete": "Slet billede",
   "image.edit": "Rediger billed-URL",
+  "image.view": "Vis billede",
   "image_dialog.alt_placeholder": "Billedbeskrivelse",
   "image_dialog.insert": "Indsæt",
   "image_dialog.title": "Indsæt billed-URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Åbn fil",
   "welcome.subtitle": "En smuk Markdown-fremviser",
   "welcome.title": "Kern",
-  "image.view": "Vis billede"
+  "format.more_formatting": "Flere formateringsmuligheder"
 }

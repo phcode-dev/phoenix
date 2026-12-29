@@ -74,7 +74,8 @@
     "table": "ടേബിൾ",
     "task_list": "ടാസ്ക് ലിസ്റ്റ്",
     "text_formatting": "ടെക്സ്റ്റ് ഫോർമാറ്റിംഗ്",
-    "underline": "അടിവര ({mod}+U)"
+    "underline": "അടിവര ({mod}+U)",
+    "more_formatting": "കൂടുതൽ ഫോർമാറ്റിംഗ്"
   },
   "help": {
     "editing": "എഡിറ്റിംഗ്",

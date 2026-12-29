@@ -69,6 +69,7 @@
   "help.shortcuts": "Клавишни комбинации",
   "image.delete": "Изтриване на изображение",
   "image.edit": "Редактиране на URL на изображение",
+  "image.view": "Преглед на изображението",
   "image_dialog.alt_placeholder": "Описание на изображението",
   "image_dialog.insert": "Вмъкване",
   "image_dialog.title": "Вмъкване на URL на изображение",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Отвори файл",
   "welcome.subtitle": "Красив преглед на Markdown",
   "welcome.title": "Kern",
-  "image.view": "Преглед на изображението"
+  "format.more_formatting": "Още опции за форматиране"
 }

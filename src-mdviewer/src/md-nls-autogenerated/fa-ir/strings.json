@@ -69,6 +69,7 @@
   "help.shortcuts": "میانبرهای صفحه‌کلید",
   "image.delete": "حذف تصویر",
   "image.edit": "ویرایش URL تصویر",
+  "image.view": "مشاهدهٔ تصویر",
   "image_dialog.alt_placeholder": "توضیحات تصویر",
   "image_dialog.insert": "درج",
   "image_dialog.title": "درج URL تصویر",
@@ -199,5 +200,5 @@
   "welcome.open_button": "باز کردن فایل",
   "welcome.subtitle": "یک نمایشگر زیبای مارک‌داون",
   "welcome.title": "Kern",
-  "image.view": "مشاهدهٔ تصویر"
+  "format.more_formatting": "قالب‌بندی بیشتر"
 }

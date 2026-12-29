@@ -74,7 +74,8 @@
     "table": "表格",
     "task_list": "任务列表",
     "text_formatting": "文本格式",
-    "underline": "下划线 ({mod}+U)"
+    "underline": "下划线 ({mod}+U)",
+    "more_formatting": "更多格式选项"
   },
   "help": {
     "editing": "编辑",

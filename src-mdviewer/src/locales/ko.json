@@ -74,7 +74,8 @@
     "table": "표",
     "task_list": "작업 목록",
     "text_formatting": "텍스트 서식",
-    "underline": "밑줄 ({mod}+U)"
+    "underline": "밑줄 ({mod}+U)",
+    "more_formatting": "더 많은 서식"
   },
   "help": {
     "editing": "편집",

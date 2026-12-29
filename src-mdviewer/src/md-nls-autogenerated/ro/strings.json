@@ -69,6 +69,7 @@
   "help.shortcuts": "Scurtături de la tastatură",
   "image.delete": "Șterge imaginea",
   "image.edit": "Editează URL-ul imaginii",
+  "image.view": "Vizualizează imaginea",
   "image_dialog.alt_placeholder": "Descriere imagine",
   "image_dialog.insert": "Inserează",
   "image_dialog.title": "Inserează URL imagine",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Deschide fișier",
   "welcome.subtitle": "Un vizualizator Markdown frumos",
   "welcome.title": "Kern",
-  "image.view": "Vizualizează imaginea"
+  "format.more_formatting": "Mai multe opțiuni de formatare"
 }

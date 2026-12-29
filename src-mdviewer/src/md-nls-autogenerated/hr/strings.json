@@ -69,6 +69,7 @@
   "help.shortcuts": "Tipkovnički prečaci",
   "image.delete": "Izbriši sliku",
   "image.edit": "Uredi URL slike",
+  "image.view": "Prikaži sliku",
   "image_dialog.alt_placeholder": "Opis slike",
   "image_dialog.insert": "Umetni",
   "image_dialog.title": "Umetni URL slike",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Otvori datoteku",
   "welcome.subtitle": "Prekrasan Markdown preglednik",
   "welcome.title": "Kern",
-  "image.view": "Prikaži sliku"
+  "format.more_formatting": "Više mogućnosti oblikovanja"
 }

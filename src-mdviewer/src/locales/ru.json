@@ -74,7 +74,8 @@
     "table": "Таблица",
     "task_list": "Список задач",
     "text_formatting": "Форматирование текста",
-    "underline": "Подчеркнутый ({mod}+U)"
+    "underline": "Подчеркнутый ({mod}+U)",
+    "more_formatting": "Дополнительное форматирование"
   },
   "help": {
     "editing": "Редактирование",

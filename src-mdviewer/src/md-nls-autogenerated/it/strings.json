@@ -69,6 +69,7 @@
   "help.shortcuts": "Scorciatoie da tastiera",
   "image.delete": "Elimina immagine",
   "image.edit": "Modifica URL dell'immagine",
+  "image.view": "Visualizza immagine",
   "image_dialog.alt_placeholder": "Descrizione immagine",
   "image_dialog.insert": "Inserisci",
   "image_dialog.title": "Inserisci URL immagine",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Apri file",
   "welcome.subtitle": "Un bellissimo visualizzatore Markdown",
   "welcome.title": "Kern",
-  "image.view": "Visualizza immagine"
+  "format.more_formatting": "Altre opzioni di formattazione"
 }

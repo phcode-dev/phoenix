@@ -74,7 +74,8 @@
     "table": "Tabella",
     "task_list": "Elenco attività",
     "text_formatting": "Formattazione testo",
-    "underline": "Sottolineato ({mod}+U)"
+    "underline": "Sottolineato ({mod}+U)",
+    "more_formatting": "Altre opzioni di formattazione"
   },
   "help": {
     "editing": "Modifica",

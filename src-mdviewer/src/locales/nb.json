@@ -74,7 +74,8 @@
     "table": "Tabell",
     "task_list": "Oppgaveliste",
     "text_formatting": "Tekstformatering",
-    "underline": "Understreking ({mod}+U)"
+    "underline": "Understreking ({mod}+U)",
+    "more_formatting": "Mer formatering"
   },
   "help": {
     "editing": "Redigering",

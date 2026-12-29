@@ -74,7 +74,8 @@
     "table": "Tabuľka",
     "task_list": "Zoznam úloh",
     "text_formatting": "Formátovanie textu",
-    "underline": "Podčiarknuté ({mod}+U)"
+    "underline": "Podčiarknuté ({mod}+U)",
+    "more_formatting": "Ďalšie možnosti formátovania"
   },
   "help": {
     "editing": "Úpravy",

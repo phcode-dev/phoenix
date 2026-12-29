@@ -69,6 +69,7 @@
   "help.shortcuts": "Pikanäppäimet",
   "image.delete": "Poista kuva",
   "image.edit": "Muokkaa kuvan URL-osoitetta",
+  "image.view": "Näytä kuva",
   "image_dialog.alt_placeholder": "Kuvan kuvaus",
   "image_dialog.insert": "Lisää",
   "image_dialog.title": "Lisää kuva URL-osoitteella",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Avaa tiedosto",
   "welcome.subtitle": "Kaunis Markdown-katselin",
   "welcome.title": "Kern",
-  "image.view": "Näytä kuva"
+  "format.more_formatting": "Lisää muotoiluvaihtoehtoja"
 }
