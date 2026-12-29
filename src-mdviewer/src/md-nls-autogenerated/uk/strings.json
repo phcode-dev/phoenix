@@ -69,6 +69,7 @@
   "help.shortcuts": "Клавіатурні скорочення",
   "image.delete": "Видалити зображення",
   "image.edit": "Редагувати URL зображення",
+  "image.view": "Переглянути зображення",
   "image_dialog.alt_placeholder": "Опис зображення",
   "image_dialog.insert": "Вставити",
   "image_dialog.title": "Вставити URL зображення",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Відкрити файл",
   "welcome.subtitle": "Гарний переглядач файлів Markdown",
   "welcome.title": "Керн",
-  "image.view": "Переглянути зображення"
+  "format.more_formatting": "Більше параметрів форматування"
 }

@@ -69,6 +69,7 @@
   "help.shortcuts": "Kortkommandon",
   "image.delete": "Ta bort bild",
   "image.edit": "Redigera bild-URL",
+  "image.view": "Visa bild",
   "image_dialog.alt_placeholder": "Bildbeskrivning",
   "image_dialog.insert": "Infoga",
   "image_dialog.title": "Infoga bild-URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Öppna fil",
   "welcome.subtitle": "En vacker Markdown-visare",
   "welcome.title": "Kern",
-  "image.view": "Visa bild"
+  "format.more_formatting": "Mer formatering"
 }

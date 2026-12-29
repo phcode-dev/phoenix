@@ -69,6 +69,7 @@
   "help.shortcuts": "Tastatursnarveier",
   "image.delete": "Slett bilde",
   "image.edit": "Rediger bilde-URL",
+  "image.view": "Vis bilde",
   "image_dialog.alt_placeholder": "Bildebeskrivelse",
   "image_dialog.insert": "Sett inn",
   "image_dialog.title": "Sett inn bilde-URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Åpne fil",
   "welcome.subtitle": "En vakker Markdown-fremviser",
   "welcome.title": "Kern",
-  "image.view": "Vis bilde"
+  "format.more_formatting": "Mer formatering"
 }

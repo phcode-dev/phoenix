@@ -69,6 +69,7 @@
   "help.shortcuts": "Тастатурне пречице",
   "image.delete": "Обриши слику",
   "image.edit": "Измени URL слике",
+  "image.view": "Прикажи слику",
   "image_dialog.alt_placeholder": "Опис слике",
   "image_dialog.insert": "Уметни",
   "image_dialog.title": "Уметни URL слике",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Отвори датотеку",
   "welcome.subtitle": "Прелеп Markdown прегледач",
   "welcome.title": "Kern",
-  "image.view": "Прикажи слику"
+  "format.more_formatting": "Више опција за форматирање"
 }

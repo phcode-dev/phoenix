@@ -69,6 +69,7 @@
   "help.shortcuts": "Skróty klawiszowe",
   "image.delete": "Usuń obrazek",
   "image.edit": "Edytuj URL obrazka",
+  "image.view": "Wyświetl obraz",
   "image_dialog.alt_placeholder": "Opis obrazka",
   "image_dialog.insert": "Wstaw",
   "image_dialog.title": "Wstaw obrazek z adresu URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Otwórz plik",
   "welcome.subtitle": "Piękna przeglądarka Markdown",
   "welcome.title": "Kern",
-  "image.view": "Wyświetl obraz"
+  "format.more_formatting": "Więcej opcji formatowania"
 }

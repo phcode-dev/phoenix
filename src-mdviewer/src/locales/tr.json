@@ -74,7 +74,8 @@
     "table": "Tablo",
     "task_list": "Görev listesi",
     "text_formatting": "Metin biçimlendirme",
-    "underline": "Altı Çizili ({mod}+U)"
+    "underline": "Altı Çizili ({mod}+U)",
+    "more_formatting": "Diğer biçimlendirme seçenekleri"
   },
   "help": {
     "editing": "Düzenleme",

@@ -74,7 +74,8 @@
     "table": "Tabula",
     "task_list": "Uzdevumu saraksts",
     "text_formatting": "Teksta formatēšana",
-    "underline": "Pasvītrot ({mod}+U)"
+    "underline": "Pasvītrot ({mod}+U)",
+    "more_formatting": "Papildu formatēšana"
   },
   "help": {
     "editing": "Rediģēšana",

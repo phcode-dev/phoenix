@@ -74,7 +74,8 @@
     "table": "表格",
     "task_list": "工作清單",
     "text_formatting": "文字格式",
-    "underline": "底線 ({mod}+U)"
+    "underline": "底線 ({mod}+U)",
+    "more_formatting": "更多格式設定"
   },
   "help": {
     "editing": "編輯",

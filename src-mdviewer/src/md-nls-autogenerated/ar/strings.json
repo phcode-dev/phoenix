@@ -69,6 +69,7 @@
   "help.shortcuts": "اختصارات لوحة المفاتيح",
   "image.delete": "حذف الصورة",
   "image.edit": "تعديل رابط الصورة",
+  "image.view": "عرض الصورة",
   "image_dialog.alt_placeholder": "وصف الصورة",
   "image_dialog.insert": "إدراج",
   "image_dialog.title": "إدراج رابط الصورة",
@@ -199,5 +200,5 @@
   "welcome.open_button": "فتح ملف",
   "welcome.subtitle": "عارض ماركداون أنيق",
   "welcome.title": "Kern",
-  "image.view": "عرض الصورة"
+  "format.more_formatting": "المزيد من خيارات التنسيق"
 }

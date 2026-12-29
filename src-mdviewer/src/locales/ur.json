@@ -74,7 +74,8 @@
     "table": "ٹیبل",
     "task_list": "ٹاسک فہرست",
     "text_formatting": "ٹیکسٹ فارمیٹنگ",
-    "underline": "انڈر لائن ({mod}+U)"
+    "underline": "انڈر لائن ({mod}+U)",
+    "more_formatting": "فارمیٹنگ کے مزید اختیارات"
   },
   "help": {
     "editing": "ترمیم",

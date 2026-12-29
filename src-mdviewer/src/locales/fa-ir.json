@@ -74,7 +74,8 @@
     "table": "جدول",
     "task_list": "فهرست کارها",
     "text_formatting": "قالب‌بندی متن",
-    "underline": "زیرخط ({mod}+U)"
+    "underline": "زیرخط ({mod}+U)",
+    "more_formatting": "قالب‌بندی بیشتر"
   },
   "help": {
     "editing": "ویرایش",

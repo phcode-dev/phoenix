@@ -74,7 +74,8 @@
     "table": "Πίνακας",
     "task_list": "Λίστα εργασιών",
     "text_formatting": "Μορφοποίηση κειμένου",
-    "underline": "Υπογράμμιση ({mod}+U)"
+    "underline": "Υπογράμμιση ({mod}+U)",
+    "more_formatting": "Περισσότερες επιλογές μορφοποίησης"
   },
   "help": {
     "editing": "Επεξεργασία",

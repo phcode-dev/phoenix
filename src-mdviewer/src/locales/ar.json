@@ -74,7 +74,8 @@
     "table": "جدول",
     "task_list": "قائمة مهام",
     "text_formatting": "تنسيق النص",
-    "underline": "تسطير ({mod}+U)"
+    "underline": "تسطير ({mod}+U)",
+    "more_formatting": "المزيد من خيارات التنسيق"
   },
   "help": {
     "editing": "التحرير",

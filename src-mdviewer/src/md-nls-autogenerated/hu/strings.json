@@ -69,6 +69,7 @@
   "help.shortcuts": "Billentyűparancsok",
   "image.delete": "Kép törlése",
   "image.edit": "Kép URL szerkesztése",
+  "image.view": "Kép megtekintése",
   "image_dialog.alt_placeholder": "Kép leírása",
   "image_dialog.insert": "Beszúrás",
   "image_dialog.title": "Kép URL beszúrása",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Fájl megnyitása",
   "welcome.subtitle": "Egy gyönyörű Markdown megjelenítő",
   "welcome.title": "Kern",
-  "image.view": "Kép megtekintése"
+  "format.more_formatting": "További formázási lehetőségek"
 }

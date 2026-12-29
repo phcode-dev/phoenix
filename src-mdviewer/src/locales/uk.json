@@ -74,7 +74,8 @@
     "table": "Таблиця",
     "task_list": "Список завдань",
     "text_formatting": "Форматування тексту",
-    "underline": "Підкреслений ({mod}+U)"
+    "underline": "Підкреслений ({mod}+U)",
+    "more_formatting": "Більше параметрів форматування"
   },
   "help": {
     "editing": "Редагування",

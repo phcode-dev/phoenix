@@ -74,7 +74,8 @@
     "table": "Tablica",
     "task_list": "Popis zadataka",
     "text_formatting": "Oblikovanje teksta",
-    "underline": "Podcrtano ({mod}+U)"
+    "underline": "Podcrtano ({mod}+U)",
+    "more_formatting": "Više mogućnosti oblikovanja"
   },
   "help": {
     "editing": "Uređivanje",

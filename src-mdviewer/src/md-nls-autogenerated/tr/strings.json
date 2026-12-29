@@ -69,6 +69,7 @@
   "help.shortcuts": "Klavye Kısayolları",
   "image.delete": "Görseli sil",
   "image.edit": "Görsel URL'sini Düzenle",
+  "image.view": "Görseli görüntüle",
   "image_dialog.alt_placeholder": "Resim açıklaması",
   "image_dialog.insert": "Ekle",
   "image_dialog.title": "Resim URL'si Ekle",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Dosya Aç",
   "welcome.subtitle": "Harika bir Markdown görüntüleyici",
   "welcome.title": "Kern",
-  "image.view": "Görseli görüntüle"
+  "format.more_formatting": "Diğer biçimlendirme seçenekleri"
 }

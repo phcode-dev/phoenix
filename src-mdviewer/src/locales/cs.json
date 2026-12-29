@@ -74,7 +74,8 @@
     "table": "Tabulka",
     "task_list": "Seznam úkolů",
     "text_formatting": "Formátování textu",
-    "underline": "Podtržení ({mod}+U)"
+    "underline": "Podtržení ({mod}+U)",
+    "more_formatting": "Další možnosti formátování"
   },
   "help": {
     "editing": "Úpravy",

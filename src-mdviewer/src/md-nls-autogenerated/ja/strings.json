@@ -69,6 +69,7 @@
   "help.shortcuts": "キーボードショートカット",
   "image.delete": "画像を削除",
   "image.edit": "画像URLを編集",
+  "image.view": "画像を表示",
   "image_dialog.alt_placeholder": "画像の説明",
   "image_dialog.insert": "挿入",
   "image_dialog.title": "画像URLを挿入",
@@ -199,5 +200,5 @@
   "welcome.open_button": "ファイルを開く",
   "welcome.subtitle": "美しいMarkdownビューア",
   "welcome.title": "Kern",
-  "image.view": "画像を表示"
+  "format.more_formatting": "その他の書式設定"
 }

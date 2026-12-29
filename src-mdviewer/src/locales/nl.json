@@ -74,7 +74,8 @@
     "table": "Tabel",
     "task_list": "Takenlijst",
     "text_formatting": "Tekstopmaak",
-    "underline": "Onderstrepen ({mod}+U)"
+    "underline": "Onderstrepen ({mod}+U)",
+    "more_formatting": "Meer opmaak"
   },
   "help": {
     "editing": "Bewerken",

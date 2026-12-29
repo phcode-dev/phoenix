@@ -74,7 +74,8 @@
     "table": "Tabel",
     "task_list": "Daftar tugas",
     "text_formatting": "Pemformatan teks",
-    "underline": "Garis Bawah ({mod}+U)"
+    "underline": "Garis Bawah ({mod}+U)",
+    "more_formatting": "Pemformatan lainnya"
   },
   "help": {
     "editing": "Pengeditan",

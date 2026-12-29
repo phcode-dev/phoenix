@@ -69,6 +69,7 @@
   "help.shortcuts": "Συντομεύσεις πληκτρολογίου",
   "image.delete": "Διαγραφή εικόνας",
   "image.edit": "Επεξεργασία URL εικόνας",
+  "image.view": "Προβολή εικόνας",
   "image_dialog.alt_placeholder": "Περιγραφή εικόνας",
   "image_dialog.insert": "Εισαγωγή",
   "image_dialog.title": "Εισαγωγή URL εικόνας",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Άνοιγμα Αρχείου",
   "welcome.subtitle": "Ένα όμορφο πρόγραμμα προβολής Markdown",
   "welcome.title": "Kern",
-  "image.view": "Προβολή εικόνας"
+  "format.more_formatting": "Περισσότερες επιλογές μορφοποίησης"
 }

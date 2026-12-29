@@ -69,6 +69,7 @@
   "help.shortcuts": "Tastatūras saīsnes",
   "image.delete": "Dzēst attēlu",
   "image.edit": "Rediģēt attēla URL",
+  "image.view": "Skatīt attēlu",
   "image_dialog.alt_placeholder": "Attēla apraksts",
   "image_dialog.insert": "Ievietot",
   "image_dialog.title": "Ievietot attēla URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Atvērt failu",
   "welcome.subtitle": "Skaists Markdown skatītājs",
   "welcome.title": "Kern",
-  "image.view": "Skatīt attēlu"
+  "format.more_formatting": "Papildu formatēšana"
 }

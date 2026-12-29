@@ -54,6 +54,7 @@
   "format.link": "Link ({mod}+K)",
   "format.lists": "Lists",
   "format.more_elements": "More",
+  "format.more_formatting": "More formatting",
   "format.numbered_list": "Numbered list",
   "format.paragraph": "Paragraph",
   "format.selection_unavailable": "Cannot locate this selection",

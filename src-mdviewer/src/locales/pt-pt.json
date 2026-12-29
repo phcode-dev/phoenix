@@ -74,7 +74,8 @@
     "table": "Tabela",
     "task_list": "Lista de tarefas",
     "text_formatting": "Formatação de texto",
-    "underline": "Sublinhado ({mod}+U)"
+    "underline": "Sublinhado ({mod}+U)",
+    "more_formatting": "Mais formatação"
   },
   "help": {
     "editing": "Edição",

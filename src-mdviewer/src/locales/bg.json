@@ -74,7 +74,8 @@
     "table": "Таблица",
     "task_list": "Списък със задачи",
     "text_formatting": "Форматиране на текст",
-    "underline": "Подчертаване ({mod}+U)"
+    "underline": "Подчертаване ({mod}+U)",
+    "more_formatting": "Още опции за форматиране"
   },
   "help": {
     "editing": "Редактиране",

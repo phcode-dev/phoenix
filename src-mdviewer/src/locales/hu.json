@@ -74,7 +74,8 @@
     "table": "Táblázat",
     "task_list": "Feladatlista",
     "text_formatting": "Szövegformázás",
-    "underline": "Aláhúzás ({mod}+U)"
+    "underline": "Aláhúzás ({mod}+U)",
+    "more_formatting": "További formázási lehetőségek"
   },
   "help": {
     "editing": "Szerkesztés",

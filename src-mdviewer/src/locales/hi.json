@@ -74,7 +74,8 @@
     "table": "तालिका",
     "task_list": "कार्य सूची",
     "text_formatting": "टेक्स्ट फ़ॉर्मेटिंग",
-    "underline": "रेखांकित ({mod}+U)"
+    "underline": "रेखांकित ({mod}+U)",
+    "more_formatting": "फ़ॉर्मैटिंग के और विकल्प"
   },
   "help": {
     "editing": "संपादन",

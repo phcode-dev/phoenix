@@ -69,6 +69,7 @@
   "help.shortcuts": "Tastenkürzel",
   "image.delete": "Bild löschen",
   "image.edit": "Bild-URL bearbeiten",
+  "image.view": "Bild anzeigen",
   "image_dialog.alt_placeholder": "Bildbeschreibung",
   "image_dialog.insert": "Einfügen",
   "image_dialog.title": "Bild-URL einfügen",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Datei öffnen",
   "welcome.subtitle": "Ein schöner Markdown-Betrachter",
   "welcome.title": "Kern",
-  "image.view": "Bild anzeigen"
+  "format.more_formatting": "Weitere Formatierungen"
 }

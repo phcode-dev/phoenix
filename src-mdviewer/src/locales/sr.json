@@ -74,7 +74,8 @@
     "table": "Табела",
     "task_list": "Листа задатака",
     "text_formatting": "Форматирање текста",
-    "underline": "Подвучено ({mod}+U)"
+    "underline": "Подвучено ({mod}+U)",
+    "more_formatting": "Више опција за форматирање"
   },
   "help": {
     "editing": "Уређивање",

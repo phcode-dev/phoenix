@@ -69,6 +69,7 @@
   "help.shortcuts": "Keyboard Shortcuts",
   "image.delete": "Delete image",
   "image.edit": "Edit Image URL",
+  "image.view": "View image",
   "image_dialog.alt_placeholder": "Image description",
   "image_dialog.insert": "Insert",
   "image_dialog.title": "Insert Image URL",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Open File",
   "welcome.subtitle": "A beautiful Markdown viewer",
   "welcome.title": "Kern",
-  "image.view": "View image"
+  "format.more_formatting": "More formatting"
 }

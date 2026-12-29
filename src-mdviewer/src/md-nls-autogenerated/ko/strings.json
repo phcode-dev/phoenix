@@ -69,6 +69,7 @@
   "help.shortcuts": "키보드 단축키",
   "image.delete": "이미지 삭제",
   "image.edit": "이미지 URL 수정",
+  "image.view": "이미지 보기",
   "image_dialog.alt_placeholder": "이미지 설명",
   "image_dialog.insert": "삽입",
   "image_dialog.title": "이미지 URL 삽입",
@@ -199,5 +200,5 @@
   "welcome.open_button": "파일 열기",
   "welcome.subtitle": "아름다운 마크다운 뷰어",
   "welcome.title": "Kern",
-  "image.view": "이미지 보기"
+  "format.more_formatting": "더 많은 서식"
 }

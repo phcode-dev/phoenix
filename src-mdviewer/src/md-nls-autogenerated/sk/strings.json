@@ -69,6 +69,7 @@
   "help.shortcuts": "Klávesové skratky",
   "image.delete": "Vymazať obrázok",
   "image.edit": "Upraviť URL obrázka",
+  "image.view": "Zobraziť obrázok",
   "image_dialog.alt_placeholder": "Popis obrázka",
   "image_dialog.insert": "Vložiť",
   "image_dialog.title": "Vložiť URL obrázka",
@@ -199,5 +200,5 @@
   "welcome.open_button": "Otvoriť súbor",
   "welcome.subtitle": "Krásny prehliadač Markdownu",
   "welcome.title": "Kern",
-  "image.view": "Zobraziť obrázok"
+  "format.more_formatting": "Ďalšie možnosti formátovania"
 }

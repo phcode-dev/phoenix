@@ -69,6 +69,7 @@
   "help.shortcuts": "कीबोर्ड शॉर्टकट",
   "image.delete": "छवि हटाएँ",
   "image.edit": "छवि URL संपादित करें",
+  "image.view": "छवि देखें",
   "image_dialog.alt_placeholder": "छवि का विवरण",
   "image_dialog.insert": "सम्मिलित करें",
   "image_dialog.title": "छवि यूआरएल सम्मिलित करें",
@@ -199,5 +200,5 @@
   "welcome.open_button": "फ़ाइल खोलें",
   "welcome.subtitle": "एक सुंदर मार्कडाउन व्यूअर",
   "welcome.title": "Kern",
-  "image.view": "छवि देखें"
+  "format.more_formatting": "फ़ॉर्मैटिंग के और विकल्प"
 }
