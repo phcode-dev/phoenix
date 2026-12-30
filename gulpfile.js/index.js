@@ -151,7 +151,9 @@ function makeJSDist() {
         "!src/extensionsIntegrated/phoenix-pro/unit-tests/**/*",
         "!src/mdViewer/**/*",
         // already minified by @phcode/fs, and has syntax that this minifier cannot parse. see makeNonMinifyDist
-        "!src/phoenix/virtualfs.js"])
+        "!src/phoenix/virtualfs.js",
+        // already minified by less, and from less 4.9 has syntax that this minifier cannot parse.
+        "!src/thirdparty/less.min.js"])
         .pipe(minify({
             ext:{
                 min:'.js'
@@ -188,7 +190,8 @@ function makeNonMinifyDist() {
         "src/extensionsIntegrated/phoenix-pro/onboarding/**/*",
         "src/extensionsIntegrated/phoenix-pro/unit-tests/**/*",
         "src/mdViewer/**/*",
-        "src/phoenix/virtualfs.js"], {...copyOptions, base: 'src'})
+        "src/phoenix/virtualfs.js",
+        "src/thirdparty/less.min.js"], {...copyOptions, base: 'src'})
         .pipe(dest('dist'));
 }
 
