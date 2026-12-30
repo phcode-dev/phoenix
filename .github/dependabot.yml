@@ -1,0 +1,13 @@
+# The ESLint test fixtures pin old eslint versions on purpose: each one tests Phoenix against that eslint
+# version, so Dependabot must not raise them. The limit of 0 keeps scheduled version updates off for
+# these folders; the ignore rule keeps security updates from bumping eslint there.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directories:
+      - "/test/spec/ESLintExtensionTest-files/*"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "eslint"
