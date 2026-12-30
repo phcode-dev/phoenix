@@ -1988,7 +1988,8 @@ body.layers-scrubbing {
 
     @keyframes layers-insert-text-scroll {
         0%, 15% { transform: translateX(0); }
-        50% { transform: translateX(min(0px, calc(-100% + 150px))); }
+        // Escaped, as a compressed build writes 0px as 0, and min() does not take a bare 0 next to a length.
+        50% { transform: translateX(~"min(0px, calc(-100% + 150px))"); }
         85%, 100% { transform: translateX(0); }
     }
 
