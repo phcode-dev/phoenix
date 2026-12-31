@@ -19,7 +19,7 @@
  *
  */
 
-/*global describe, it, expect, beforeEach, afterEach */
+/*global describe, it, expect, beforeEach, afterEach, spyOn */
 
 define(function (require, exports, module) {
 
@@ -695,6 +695,11 @@ define(function (require, exports, module) {
 
         describe("Emmet hint provider", function () {
 
+            beforeEach(function () {
+                spyOn(Editor, "getUseTabChar").and.returnValue(false);
+                spyOn(Editor, "getSpaceUnits").and.returnValue(4);
+            });
+
             it("should not offer emmet inside php code regions, only in html regions of php files", function () {
                 // php is a mixed mode: <?php ... ?> regions are real PHP (emmet is never right
                 // there - e.g. typing `addition(`), while the surrounding markup is HTML where
@@ -730,12 +735,12 @@ define(function (require, exports, module) {
                     "<!DOCTYPE html>",
                     "<html lang=\"en\">",
                     "<head>",
-                    "	<meta charset=\"UTF-8\">",
-                    "	<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
-                    "	<title>Document</title>",
+                    "    <meta charset=\"UTF-8\">",
+                    "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+                    "    <title>Document</title>",
                     "</head>",
                     "<body>",
-                    "	",
+                    "    ",
                     "</body>",
                     "</html>"
                 ];
@@ -756,7 +761,7 @@ define(function (require, exports, module) {
                 }
 
                 // make sure the cursor is between the body tag
-                expect(fixPos(testEditor.getCursorPos())).toEql(fixPos({ line: 8, ch: 1 }));
+                expect(fixPos(testEditor.getCursorPos())).toEql(fixPos({ line: 8, ch: 4 }));
             });
 
 
@@ -826,10 +831,10 @@ define(function (require, exports, module) {
 
             it("should expand emmet snippet with * and {}", function () {
                 const emmetSnippetResult = "<ul>\n" +
-                    "	<li>hello world</li>\n" +
-                    "	<li>hello world</li>\n" +
-                    "	<li>hello world</li>\n" +
-                    "	<li>hello world</li>\n" +
+                    "    <li>hello world</li>\n" +
+                    "    <li>hello world</li>\n" +
+                    "    <li>hello world</li>\n" +
+                    "    <li>hello world</li>\n" +
                     "</ul>";
                 testDocument.setText("ul>li*4{hello world}");
                 testEditor.setCursorPos({ line: 0, ch: 19 });
@@ -876,6 +881,58 @@ define(function (require, exports, module) {
                 // lorem1 expands to lorem.
                 // 1 here refers to the number of words
                 expect(text).toBe("lorem.");
+            });
+
+            function hasEmmetHints(text, implicitChar = null) {
+                const lines = text.split("\n");
+                testDocument.setText(text);
+                testEditor.setCursorPos({ line: lines.length - 1, ch: lines[lines.length - 1].length });
+                return HTMLCodeHints.emmetHintProvider.hasHints(testEditor, implicitChar);
+            }
+
+            function expandEmmet(text) {
+                expect(hasEmmetHints(text)).toBe(true);
+                HTMLCodeHints.emmetHintProvider.insertHint();
+                return testDocument.getText();
+            }
+
+            it("should expand abbreviations that share a snippet with other names", function () {
+                expect(expandEmmet("input:text")).toBe("<input type=\"text\" name=\"\" id=\"\">");
+                expect(expandEmmet("btn:s")).toBe("<button type=\"submit\"></button>");
+            });
+
+            it("should indent the expanded code the way the file is indented", function () {
+                const fullPath = testDocument.file.fullPath;
+                Editor.getSpaceUnits.and.callFake(path => (path === fullPath ? 2 : 8));
+                expect(expandEmmet("ul>li")).toBe("<ul>\n  <li></li>\n</ul>");
+
+                Editor.getUseTabChar.and.callFake(path => path === fullPath);
+                expect(expandEmmet("ul>li")).toBe("<ul>\n\t<li></li>\n</ul>");
+            });
+
+            it("should not show emmet hints while writing normal text", function () {
+                [
+                    "Hello world.", "Wow!", "(text)", "1+1", "$5.99", "{{ title }}", "<p>{{ user.name }}",
+                    "see [1]", "list[0]", "foo(bar)", "main()", "(a)", "Hello{name}", "<!--\ndiv"
+                ].forEach(function (text) {
+                    expect(hasEmmetHints(text)).toBe(false);
+                });
+
+                expect(hasEmmetHints("see the main", "n")).toBe(false);
+                expect(hasEmmetHints("see the main")).toBe(true);
+                expect(hasEmmetHints("see the ul>li", "i")).toBe(true);
+                expect(hasEmmetHints("<p>main", "n")).toBe(true);
+            });
+
+            it("should expand abbreviations after a tag with attributes and with _ ^ and brackets", function () {
+                expect(expandEmmet("<div class=\"card\">span")).toBe("<div class=\"card\"><span></span>");
+                expect(expandEmmet("<div\n    title=\"a > b\">span")).toBe("<div\n    title=\"a > b\"><span></span>");
+                expect(expandEmmet("div.card__title")).toBe("<div class=\"card__title\"></div>");
+                expect(expandEmmet("div>p^span")).toBe("<div>\n    <p></p>\n</div>\n<span></span>");
+                expect(expandEmmet("(div>p)+span")).toBe("<div>\n    <p></p>\n</div>\n<span></span>");
+                expect(expandEmmet("my-card{Hello}")).toBe("<my-card>Hello</my-card>");
+                expect(expandEmmet("p{(hello)}")).toBe("<p>(hello)</p>");
+                expect(expandEmmet("p{{{msg}}}")).toBe("<p>{{msg}}</p>");
             });
         });
 

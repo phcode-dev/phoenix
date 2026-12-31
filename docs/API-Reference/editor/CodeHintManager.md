@@ -223,6 +223,16 @@ behavior is to insert a tab character, but this can be changed with the
 insertHintOnTab Preference.
 
 
+__CodeHintProvider.updateHintsOnTypeOver__
+
+type {Boolean} updateHintsOnTypeOver
+Indicates whether the hints of the provider stay valid when the user types
+over an auto closed bracket or quote, like the `}` of `li{Item}`. If true,
+the CodeHintManager updates the hint list on such a key, so that enter and
+tab can still insert the selected hint. If omitted, the hint list is left
+as it is and enter and tab go to the editor.
+
+
 * [CodeHintManager](#module_CodeHintManager)
     * [.registerHintProvider(provider, languageIds, priority)](#module_CodeHintManager..registerHintProvider)
     * [.hasValidExclusion(exclusion, textAfterCursor)](#module_CodeHintManager..hasValidExclusion) ⇒ <code>boolean</code>

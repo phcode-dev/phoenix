@@ -238,6 +238,16 @@
  * behavior is to insert a tab character, but this can be changed with the
  * insertHintOnTab Preference.
  *
+ *
+ * __CodeHintProvider.updateHintsOnTypeOver__
+ *
+ * type {Boolean} updateHintsOnTypeOver
+ * Indicates whether the hints of the provider stay valid when the user types
+ * over an auto closed bracket or quote, like the `}` of `li{Item}`. If true,
+ * the CodeHintManager updates the hint list on such a key, so that enter and
+ * tab can still insert the selected hint. If omitted, the hint list is left
+ * as it is and enter and tab go to the editor.
+ *
  * @module CodeHintManager
  */
 
@@ -259,6 +269,7 @@ define(function (require, exports, module) {
 
     let hintProviders    = { "all": [] },
         lastChar         = null,
+        lineAtKeypress   = null,
         sessionProvider  = null,
         sessionEditor    = null,
         hintList         = null,
@@ -731,6 +742,10 @@ define(function (require, exports, module) {
         }
     };
 
+    function _getCursorLine(editor) {
+        return editor.document.getLine(editor.getCursorPos().line);
+    }
+
     /**
      * Handles keys related to displaying, searching, and navigating the hint list.
      * This gets called before handleChange.
@@ -762,6 +777,7 @@ define(function (require, exports, module) {
         // Pending Text is used in hintList._keydownHook()
         if (hintList) {
             hintList.addPendingText(lastChar);
+            lineAtKeypress = _getCursorLine(editor);
         }
     }
     function _handleKeyupEvent(jqEvent, editor, event) {
@@ -802,6 +818,12 @@ define(function (require, exports, module) {
         if (_inSession(editor)) {
             if (editor.getSelections().length > 1) {
                 _endSession();
+            } else if (hintList.pendingText && sessionProvider && sessionProvider.updateHintsOnTypeOver &&
+                    _getCursorLine(editor) === lineAtKeypress) {
+                // Typing over an auto closed bracket moves the cursor without an edit, so no change
+                // comes to remove its pending text. Update the list like after a simple navigation.
+                hintList.pendingText = "";
+                _updateHintList();
             }
         }
     }

@@ -26,6 +26,7 @@ define(function (require, exports, module) {
     // Load dependent modules
     const AppInit             = brackets.getModule("utils/AppInit"),
         CodeHintManager     = brackets.getModule("editor/CodeHintManager"),
+        Editor              = brackets.getModule("editor/Editor").Editor,
         HTMLUtils           = brackets.getModule("language/HTMLUtils"),
         PreferencesManager  = brackets.getModule("preferences/PreferencesManager"),
         Strings             = brackets.getModule("strings"),
@@ -53,6 +54,7 @@ define(function (require, exports, module) {
      * The Emmet api's
      */
     const expandAbbr = Phoenix.libs.Emmet.expand;
+    const { parseMarkup, stringifyMarkup, resolveConfig } = Phoenix.libs.Emmet.module;
 
     /**
      * A list of all the markup snippets that can be expanded.
@@ -60,7 +62,7 @@ define(function (require, exports, module) {
      * They expand differently as compared to normal tags.
      * Refer to `./emmet-snippets.js` file for more info.
      */
-    const markupSnippetsList = Object.keys(markupSnippets);
+    const markupSnippetsList = Object.keys(markupSnippets).flatMap(key => key.split("|"));
     let enabled = true; // whether Emmet is enabled or not in preferences
 
 
@@ -81,12 +83,14 @@ define(function (require, exports, module) {
     function EmmetMarkupHints() {
     }
 
+    EmmetMarkupHints.prototype.updateHintsOnTypeOver = true;
+
 
     /**
      * Checks whether hints are available for the current word where cursor is present.
      *
      * @param {Editor} editor - the editor instance
-     * @param {String} implicitChar - unused param [didn't remove, as we might need it in future]
+     * @param {String} implicitChar - the character that was just typed, null when hints are asked for explicitly
      * @returns {Boolean} - true if the abbr can be expanded otherwise false.
      */
     EmmetMarkupHints.prototype.hasHints = function (editor, implicitChar) {
@@ -114,7 +118,7 @@ define(function (require, exports, module) {
 
             const wordObj = getWordBeforeCursor(editor);
             // make sure we donot have empty spaces
-            if (wordObj.word.trim()) {
+            if (wordObj.word.trim() && !(implicitChar && _isPartOfSentence(editor, wordObj))) {
 
                 const expandedAbbr = _isExpandable(editor, wordObj.word);
                 if (expandedAbbr) {
@@ -206,9 +210,9 @@ define(function (require, exports, module) {
     function _isEmmetChar(char, insideBraces) {
         // Valid abbreviation characters: letters, digits, and some punctuation
         // Adjust this regex or the list as needed for your implementation
-        const validPattern = /[a-zA-Z0-9:+*<>()/!$\-@#}{]/;
+        const validPattern = /[a-zA-Z0-9:+*<>()/!$\-@#}{^_]/;
         const specialChars = new Set(['.', '#', '[', ']', '"', '=', ':', ',', '-']);
-        return validPattern.test(char) || specialChars.has(char) || (insideBraces && char === ' ');
+        return insideBraces || validPattern.test(char) || specialChars.has(char);
     }
 
 
@@ -217,12 +221,12 @@ define(function (require, exports, module) {
      *
      * @param {String} line - The full text of the current line
      * @param {Number} cursorCh - The cursor's character (column) position on that line
+     * @param {Number} minStart - The column where the text that the cursor is in starts
      * @returns The index (column) where the abbreviation starts
      */
-    function _findAbbreviationStart(line, cursorCh) {
+    function _findAbbreviationStart(line, cursorCh, minStart) {
         let start = cursorCh;
         let insideBraces = false;
-        let lastGtPos = -1;
 
         // If the cursor is right before a closing brace, adjust it to be "inside" the braces
         if (line.charAt(start) === '}' || line.charAt(start) === ']') {
@@ -231,7 +235,7 @@ define(function (require, exports, module) {
         }
 
         // Walk backwards from the cursor to find the boundary of the abbreviation
-        while (start > 0) {
+        while (start > minStart) {
             const char = line.charAt(start - 1);
 
             // Update our "inside braces" state based on the character
@@ -241,18 +245,8 @@ define(function (require, exports, module) {
                 insideBraces = false;
             }
 
-            // if we hit '<', this means that we've entered an HTML tag (e.g., <p>, <div>)
-            // so in that case we need to return position right after the last '>' (we store it in lastGtPos)
-            // use case scenario: "<p>lorem" to extract "lorem" instead of "<p>lorem"
             if (char === '<') {
-                if (lastGtPos !== -1) {
-                    return lastGtPos + 1;
-                }
                 break;
-            }
-
-            if (char === '>') {
-                lastGtPos = start - 1;
             }
 
             // If the character is valid as part of an Emmet abbreviation, continue scanning backwards
@@ -276,15 +270,20 @@ define(function (require, exports, module) {
      * {
      *   word: string,             // the extracted abbreviation
      *   start: { line: number, ch: number },
-     *   end: { line: number, ch: number }
+     *   end: { line: number, ch: number },
+     *   textStart: number         // the column where the text that the cursor is in starts
      * }
      */
     function getWordBeforeCursor(editor) {
         const pos = editor.getCursorPos();
         const lineText = editor.document.getLine(pos.line);
 
+        // CodeMirror gives plain text no token type. A tag, an entity or a comment ends the abbreviation
+        const token = editor.getToken(pos, true);
+        const textStart = token.type ? pos.ch : token.start;
+
         // to determine where the abbreviation starts on the line
-        const abbreviationStart = _findAbbreviationStart(lineText, pos.ch);
+        const abbreviationStart = _findAbbreviationStart(lineText, pos.ch, textStart);
 
         // Optionally, adjust the end position if the cursor is immediately before a closing brace.
         let abbreviationEnd = pos.ch;
@@ -297,8 +296,48 @@ define(function (require, exports, module) {
         return {
             word: word,
             start: { line: pos.line, ch: abbreviationStart },
-            end: { line: pos.line, ch: abbreviationEnd }
+            end: { line: pos.line, ch: abbreviationEnd },
+            textStart: textStart
         };
+    }
+
+
+    function _isPartOfSentence(editor, wordObj) {
+        const textBefore = editor.document.getLine(wordObj.start.line).slice(wordObj.textStart, wordObj.start.ch);
+        const looksLikeAbbr = /[>+*[{]/.test(wordObj.word);
+        return !!textBefore.trim() && !looksLikeAbbr;
+    }
+
+
+    /**
+     * The word is lowercased only for `htmlTags` as HTML tag names are case-insensitive,
+     * while the `markupSnippetsList` abbreviations are always written in lowercase.
+     */
+    function _isKnownTag(word) {
+        return markupSnippetsList.includes(word) || htmlTags.includes(word.toLowerCase());
+    }
+
+
+    function _isPlainText(word) {
+        const startsLikeText = /^[\d${[]/.test(word);
+        const withoutTextAndAttributes = word.replace(/\{[^}]*\}?|\[[^\]]*\]?/g, "");
+        const hasBracketsThatAreNotAGroup = /[^>+^(]\(|^\([^()]*\)?$/.test(withoutTextAndAttributes);
+        return startsLikeText || hasBracketsThatAreNotAGroup;
+    }
+
+
+    /**
+     * @param {Object} abbreviation - the abbreviation as parsed by Emmet
+     * @returns {Boolean} - true for a lone unknown tag with nothing real on it (`world.`, `Hello{name}`)
+     * and for an array index (`list[0]`, `a[i]`)
+     */
+    function _isNotMarkup({ children }) {
+        const attributesOf = node => node.attributes || [];
+        const isArrayIndex = attr => !attr.value && !!attr.name && (attr.name.length === 1 || !isNaN(attr.name));
+        const [tag] = children;
+        const isUnknownLoneTag = children.length === 1 && !tag.children.length && !!tag.name &&
+            !_isKnownTag(tag.name) && !tag.name.includes("-") && !attributesOf(tag).some(attr => attr.value);
+        return isUnknownLoneTag || children.some(node => attributesOf(node).some(isArrayIndex));
     }
 
 
@@ -417,15 +456,9 @@ define(function (require, exports, module) {
                     if (tempLine) {
                         const trimmedTempLine = tempLine.trim();
                         if (trimmedTempLine.includes('</') && trimmedTempLine.startsWith('<')) {
-                            // Get the current line's indentation by counting spaces/tabs
-                            const openingTagLine = editor.document.getLine(i);
-                            const indentMatch = openingTagLine.match(/^[\s\t]*/)[0];
-                            // Add 4 more spaces (or equivalent tab) for inner content
-                            const extraIndent = '    ';  // 4 spaces for additional indentation
-
                             return {
                                 line: i + 1,
-                                ch: indentMatch.length + extraIndent.length
+                                ch: editor.document.getLine(i + 1).length
                             };
                         }
                     }
@@ -582,16 +615,14 @@ define(function (require, exports, module) {
         }
 
         // make sure that word doesn't contain any negativeSymbols
-        if (negativeSymbols.some(symbol => word.includes(symbol))) {
+        if (negativeSymbols.some(symbol => word.includes(symbol)) || _isPlainText(word)) {
             return null;
         }
 
+        const isKnown = _isKnownTag(word);
+
         // the word must be either in markupSnippetsList, htmlList or it must have a positive symbol or lorem text
-        // convert to lowercase only for `htmlTags` because HTML tag names are case-insensitive,
-        // but `markupSnippetsList` expands abbreviations in a non-tag manner,
-        // where the expanded abbreviation is already in lowercase.
-        if (markupSnippetsList.includes(word) ||
-            htmlTags.includes(word.toLowerCase()) ||
+        if (isKnown ||
             positiveSymbols.some(symbol => word.includes(symbol)) ||
             word.toLowerCase().includes('lorem')
         ) {
@@ -602,8 +633,19 @@ define(function (require, exports, module) {
                 return null;
             }
 
+            const fullPath = editor.document.file.fullPath;
+            const config = resolveConfig({
+                syntax: "html",
+                type: "markup",
+                maxRepeat: 400,
+                options: {
+                    "output.indent": Editor.getUseTabChar(fullPath) ? "\t" : " ".repeat(Editor.getSpaceUnits(fullPath))
+                }
+            });
+
             try {
-                return  expandAbbr(word, { syntax: "html", type: "markup", maxRepeat: 400 }); // expanded
+                const abbreviation = parseMarkup(word, config);
+                return !isKnown && _isNotMarkup(abbreviation) ? null : stringifyMarkup(abbreviation, config);
             } catch (error) {
 
                 // emmet api throws an error when abbr contains unclosed quotes, handling that case
@@ -615,7 +657,7 @@ define(function (require, exports, module) {
                         const modifiedWord = word + nextChar;
 
                         try {
-                            return expandAbbr(modifiedWord, { syntax: "html", type: "markup", maxRepeat: 400 });
+                            return expandAbbr(modifiedWord, config);
                         } catch (innerError) {
                             // If it still fails, return false
                             return null;
