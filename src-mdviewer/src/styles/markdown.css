@@ -110,9 +110,9 @@
 
 .markdown-body pre code {
   display: block;
-  padding: 0;
-  margin: 0;
-  overflow: visible;
+  padding: var(--space-md);
+  margin: calc(-1 * var(--space-md));
+  overflow-x: auto;
   line-height: inherit;
   word-wrap: normal;
   background-color: transparent;
