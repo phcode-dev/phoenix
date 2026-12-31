@@ -19,12 +19,13 @@
  *
  */
 
-/*global describe, it, expect, beforeEach, afterEach */
+/*global describe, it, expect, beforeEach, afterEach, spyOn */
 
 define(function (require, exports, module) {
 
 
     var SpecRunnerUtils = brackets.getModule("spec/SpecRunnerUtils"),
+        Metrics         = brackets.getModule("utils/Metrics"),
         testContentCSS  = require("text!unittest-files/regions.css"),
         testContentHTML = require("text!unittest-files/region-template.html"),
         CSSCodeHints    = require("main");
@@ -889,6 +890,62 @@ define(function (require, exports, module) {
                 testEditor.setCursorPos({ line: 5, ch: 4 });
                 const hints = expectHints(CSSCodeHints.cssPropHintProvider);
                 expect(hints.indexOf("margin")).toBe(1); // this should not be 0, as max-width comes first
+            });
+
+            function hintsFor(text, textBefore = "body {\n  ") {
+                const lines = (textBefore + text).split("\n");
+                testDocument.setText(textBefore + text + "\n}");
+                testEditor.setCursorPos({ line: lines.length - 1, ch: lines[lines.length - 1].length });
+                return expectHints(CSSCodeHints.cssPropHintProvider, undefined, true);
+            }
+
+            function firstHintFor(text, textBefore) {
+                return hintsFor(text, textBefore).hints[0];
+            }
+
+            function expandEmmet(text, textBefore = "body {\n  ") {
+                CSSCodeHints.cssPropHintProvider.insertHint(firstHintFor(text, textBefore));
+                return testDocument.getText().slice(textBefore.length, -"\n}".length);
+            }
+
+            it("should expand value short forms but not a property name that is being typed", function () {
+                expect(expandEmmet("df")).toBe("display: flex;");
+                expect(expandEmmet("dn")).toBe("display: none;");
+                expect(expandEmmet("posa")).toBe("position: absolute;");
+                expect(expandEmmet("tac")).toBe("text-align: center;");
+                expect(expandEmmet("curp")).toBe("cursor: pointer;");
+
+                expect(firstHintFor("dir").data("val")).toBe("direction");
+                expect(firstHintFor("posi").data("val")).toBe("position");
+                expect(firstHintFor("out").data("val")).toBe("outline");
+                expect(firstHintFor("mar").data("val")).toBe("margin");
+                expect(firstHintFor("box-siz").data("val")).toBe("box-sizing");
+            });
+
+            it("should expand units, negative values, colors, !important and + but only to valid css", function () {
+                expect(expandEmmet("p10-20")).toBe("padding: 10px 20px;");
+                expect(expandEmmet("m-10")).toBe("margin: -10px;");
+                expect(expandEmmet("w100p")).toBe("width: 100%;");
+                expect(expandEmmet("fz1.5")).toBe("font-size: 1.5em;");
+                expect(expandEmmet("c#f")).toBe("color: #fff;");
+                expect(expandEmmet("m10!")).toBe("margin: 10px !important;");
+                expect(expandEmmet("m10+p20")).toBe("margin: 10px;\n  padding: 20px;");
+                expect(expandEmmet("m10+p20", "body { ")).toBe("margin: 10px; padding: 20px;");
+
+                expect(expandEmmet("z10")).toBe("z-index: 10;");
+                const notCSS = hintsFor("zi10");
+                expect(extractHintList(notCSS.hints)).not.toContain("zi: 10px;");
+                expect(notCSS.selectInitial).toBe(false);
+            });
+
+            it("should count an emmet hint in metrics only when it is inserted", function () {
+                spyOn(Metrics, "countEvent");
+                const $hint = firstHintFor("df");
+                CSSCodeHints.cssPropHintProvider.insertHint($hint, true);
+                expect(Metrics.countEvent).not.toHaveBeenCalled();
+
+                CSSCodeHints.cssPropHintProvider.insertHint(firstHintFor("df"));
+                expect(Metrics.countEvent).toHaveBeenCalledWith(Metrics.EVENT_TYPE.CODE_HINTS, "emmet", "cssInsert");
             });
 
         });
