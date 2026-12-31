@@ -51,8 +51,7 @@ define(function (require, exports, module) {
             "Ctrl-'": "navigate.gotoFirstProblem",
             "Ctrl-1": "file.newFile",
             "Ctrl-Alt-H": "view.toggleSidebar",
-            "Ctrl-Shift-O": "navigate.quickOpen",
-            "Ctrl-T": "navigate.gotoDefinition"
+            "Ctrl-Shift-O": "navigate.quickOpen"
         },
         macDefaultKeyBindings = {
             "Ctrl-L": "edit.selectLine",
@@ -62,9 +61,11 @@ define(function (require, exports, module) {
             "Cmd-'": "navigate.gotoFirstProblem",
             "Cmd-1": "file.newFile",
             "Shift-Cmd-H": "view.toggleSidebar",
-            "Shift-Cmd-O": "navigate.quickOpen",
-            "Cmd-T": "navigate.gotoDefinition"
-        };
+            "Shift-Cmd-O": "navigate.quickOpen"
+        },
+        // Registered for the user key map tests, which give it a key. It has no default key in
+        // src/base-config/keyboard.json.
+        commandsWithoutDefaultKey = ["navigate.gotoDefinition"];
 
 
     function key(k, displayKey, explicitPlatform) {
@@ -97,6 +98,10 @@ define(function (require, exports, module) {
             index = 0;
 
         _.forEach(defaults, function (commandID, key) {
+            ++index;
+            CommandManager.register("test command" + index.toString(), commandID, testCommandFn);
+        });
+        commandsWithoutDefaultKey.forEach(function (commandID) {
             ++index;
             CommandManager.register("test command" + index.toString(), commandID, testCommandFn);
         });
@@ -702,8 +707,7 @@ define(function (require, exports, module) {
                     "the user key map to be applied", 10000);
 
                 keymap = KeyBindingManager.getKeymap();
-                let reassignedKey1 = (platform === "mac") ? "Alt-Cmd-Backspace" : "Ctrl-Alt-Backspace",
-                    reassignedKey2 = (platform === "mac") ? "Cmd-T" : "Ctrl-T";
+                let reassignedKey1 = (platform === "mac") ? "Alt-Cmd-Backspace" : "Ctrl-Alt-Backspace";
                 expect(called).toBeFalse();
                 expect(keymap["Ctrl-2"].commandID).toEqual("file.newFile");
                 expect(keymap["Alt-Cmd-O"]).toBeFalsy();
@@ -714,7 +718,6 @@ define(function (require, exports, module) {
                 expect(keymap["Alt-Ctrl-H"]).toBeFalsy();
 
                 expect(keymap["Ctrl-L"].commandID).toEqual("navigate.gotoDefinition");
-                expect(keymap[reassignedKey2]).toBeFalsy();
 
                 expect(keymap["Alt-Cmd-L"]).toBeFalsy();
                 expect(keymap["Alt-Ctrl-L"]).toBeFalsy();

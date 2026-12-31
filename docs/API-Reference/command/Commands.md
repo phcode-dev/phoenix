@@ -219,6 +219,24 @@ Opens keymap settings
 Opens new window
 
 **Kind**: global variable  
+<a name="FILE_NEW_PROJECT_TAB"></a>
+
+## FILE\_NEW\_PROJECT\_TAB
+Opens a new project tab with the default project (desktop app with project tabs)
+
+**Kind**: global variable  
+<a name="FILE_NEXT_PROJECT_TAB"></a>
+
+## FILE\_NEXT\_PROJECT\_TAB
+Shows the next project tab of the window (desktop app with project tabs)
+
+**Kind**: global variable  
+<a name="FILE_PREVIOUS_PROJECT_TAB"></a>
+
+## FILE\_PREVIOUS\_PROJECT\_TAB
+Shows the previous project tab of the window (desktop app with project tabs)
+
+**Kind**: global variable  
 <a name="FILE_CLOSE_WINDOW"></a>
 
 ## FILE\_CLOSE\_WINDOW
