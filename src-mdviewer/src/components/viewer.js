@@ -9,6 +9,14 @@ import { on } from "../core/events.js";
 import { getState } from "../core/state.js";
 import { t } from "../core/i18n.js";
 
+Prism.hooks.add("complete", ({ element }) => {
+    const pre = element.parentElement;
+    if (pre && pre.nodeName === "PRE") {
+        pre.removeAttribute("tabindex");
+        element.setAttribute("tabindex", "0");
+    }
+});
+
 const devLog = import.meta.env.DEV ? console.log.bind(console, "[viewer]") : () => {};
 
 function getContentEl() {
