@@ -446,6 +446,32 @@ define(function (require, exports, module) {
 
                 editor = null;
             });
+
+            it("should insert only an emmet hint on Enter after typing over an auto closed bracket", async function () {
+                async function typeOverBracketAndPressEnter(lineText, cursorCh) {
+                    await initCodeHintTest("test1.html", {line: 3, ch: 0});
+                    const editor = EditorManager.getCurrentFullEditor();
+                    editor.document.replaceRange(lineText, {line: 3, ch: 0}, {line: 3, ch: 1});
+                    editor.setCursorPos(3, cursorCh);
+                    invokeCodeHints();
+                    expectSomeHints();
+
+                    // typing over an auto closed bracket is a keypress that only moves the cursor
+                    editor.trigger("keypress", editor, {charCode: "}".charCodeAt(0)});
+                    editor.setCursorPos(3, cursorCh + 1);
+
+                    const e = $.Event("keydown");
+                    e.keyCode = KeyEvent.DOM_VK_RETURN;
+                    expectSomeHints()._keydownHook(e);
+                    return editor.document.getLine(3);
+                }
+
+                expect(await typeOverBracketAndPressEnter("li{Item}", 7)).toEqual("<li>Item</li>");
+                expectNoHints();
+
+                await testWindow.closeAllFiles();
+                expect(await typeOverBracketAndPressEnter("<di", 2)).toEqual("<di");
+            });
         });
     });
 });
