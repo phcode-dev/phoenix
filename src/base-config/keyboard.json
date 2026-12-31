@@ -8,6 +8,15 @@
     "file.close":  [
         "Ctrl-`"
     ],
+    "file.newProjectTab":  [
+        "Ctrl-T"
+    ],
+    "file.nextProjectTab":  [
+        "Ctrl-PageDown"
+    ],
+    "file.previousProjectTab":  [
+        "Ctrl-PageUp"
+    ],
     "file.close_all":  [
         "Ctrl-Alt-Shift-W"
     ],
@@ -286,9 +295,6 @@
             "key": "Cmd-L",
             "platform": "mac"
         }
-    ],
-    "navigate.gotoDefinition":  [
-        "Ctrl-T"
     ],
     "view.toggleProblems":  [
         "Ctrl-Shift-M"

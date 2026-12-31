@@ -107,6 +107,30 @@ define(function (require, exports, module) {
     const nextDocShortcut = isBrowser ? "Alt-PageDown" : "Ctrl-PageDown";
     const prevDocShortcut = isBrowser ? "Alt-PageUp" : "Ctrl-PageUp";
 
+    /**
+     * The project tab commands are in the menus only when this instance is a tab of a project window
+     * (desktop app with project tabs): New Tab with New Window in File, next and previous in Navigate.
+     * Whether this instance is such a tab is known only after asking the shell, so they are added later.
+     */
+    function _addProjectTabMenuItems() {
+        if(!Phoenix.isNativeApp) {
+            return;
+        }
+        Phoenix.app.isProjectTab().then(isProjectTab => {
+            const fileMenu = Menus.getMenu(Menus.AppMenuBar.FILE_MENU);
+            const navigateMenu = Menus.getMenu(Menus.AppMenuBar.NAVIGATE_MENU);
+            if(!isProjectTab || !fileMenu || !navigateMenu) {
+                return;
+            }
+            fileMenu.addMenuItem(Commands.FILE_NEW_PROJECT_TAB, "", Menus.BEFORE, Commands.FILE_NEW_WINDOW);
+            fileMenu.addMenuDivider(Menus.BEFORE, Commands.FILE_NEW_PROJECT_TAB);
+            navigateMenu.addMenuItem(Commands.FILE_PREVIOUS_PROJECT_TAB, "", Menus.AFTER,
+                Commands.NAVIGATE_PREV_DOC_LIST_ORDER);
+            navigateMenu.addMenuItem(Commands.FILE_NEXT_PROJECT_TAB, "", Menus.AFTER,
+                Commands.NAVIGATE_PREV_DOC_LIST_ORDER);
+        });
+    }
+
     AppInit.htmlReady(function () {
         /**
          * Rules to follow when figuring out default shortcuts:
@@ -552,4 +576,6 @@ define(function (require, exports, module) {
             _setMenuItemsVisible(ProjectManager.getContext());
         });
     });
+
+    AppInit.appReady(_addProjectTabMenuItems);
 });
