@@ -1461,26 +1461,104 @@ define(function (require, exports, module) {
             || window.showOpenFilePicker; // fs access file picker
     }
 
-    function _openProject(path, result) {
+    const _BTN_SWITCH_TO_PROJECT_TAB = "switchToProjectTab",
+        _BTN_OPEN_PROJECT_HERE = "openProjectHere";
+
+    /**
+     * Desktop app with project tabs: a project opens in the tab that asked for it. If another tab already has
+     * the project open, the user chooses between that tab and opening the project here too. The default
+     * project is not asked about: it can be open in any number of tabs.
+     * @param {string} path Absolute path to the root folder of the project to open
+     * @return {Promise<boolean>} true to go on and open the project in this instance. false if the user
+     * switched to the other tab or cancelled.
+     * @private
+     */
+    async function _confirmOpenIfInOtherProjectTab(path) {
+        if(!Phoenix.isNativeApp || !path || !model.projectRoot || !path.startsWith(Phoenix.VFS.getTauriDir())){
+            return true;
+        }
+        const projectPath = ProjectModel._ensureTrailingSlash(path);
+        if(projectPath === model.projectRoot.fullPath ||
+            projectPath === ProjectModel._ensureTrailingSlash(getWelcomeProjectPath())){
+            return true;
+        }
+        let openInOtherTab = false;
+        try{
+            openInOtherTab = await Phoenix.app.isProjectOpenInOtherTab(projectPath);
+        } catch (e) {
+            console.error("Error checking if the project is open in another project tab", e);
+        }
+        if(!openInOtherTab){
+            return true;
+        }
+        const buttonId = await Dialogs.showModalDialog(
+            DefaultDialogs.DIALOG_ID_INFO,
+            Strings.PROJECT_OPEN_IN_OTHER_TAB_TITLE,
+            StringUtils.format(Strings.PROJECT_OPEN_IN_OTHER_TAB_MESSAGE,
+                _.escape(Phoenix.app.getDisplayLocation(projectPath))),
+            [
+                { className: Dialogs.DIALOG_BTN_CLASS_NORMAL, id: Dialogs.DIALOG_BTN_CANCEL, text: Strings.CANCEL },
+                { className: Dialogs.DIALOG_BTN_CLASS_NORMAL, id: _BTN_OPEN_PROJECT_HERE,
+                    text: Strings.PROJECT_OPEN_IN_OTHER_TAB_OPEN_HERE },
+                { className: Dialogs.DIALOG_BTN_CLASS_PRIMARY, id: _BTN_SWITCH_TO_PROJECT_TAB,
+                    text: Strings.PROJECT_OPEN_IN_OTHER_TAB_SWITCH }
+            ]
+        ).getPromise();
+        if(buttonId === _BTN_OPEN_PROJECT_HERE){
+            return true;
+        }
+        if(buttonId === _BTN_SWITCH_TO_PROJECT_TAB){
+            await Phoenix.app.showProjectTab(projectPath);
+        }
+        return false;
+    }
+
+    function _showOpenFolderDialog() {
+        return new Promise((resolve) => {
+            FileSystem.showOpenDialog(false, true, Strings.CHOOSE_FOLDER, model.projectRoot.fullPath, null,
+                function (err, files) {
+                    resolve((!err && files.length > 0) ? files[0] : null);
+                });
+        });
+    }
+
+    async function _openProject(path, result) {
+        // An Open Folder dialog comes first, so that the question about another tab that has the folder open
+        // comes before any question about unsaved changes.
+        let folder = path;
+        try {
+            if(!folder && model.projectRoot && Phoenix.isNativeApp && await Phoenix.app.isProjectTab()){
+                folder = await _showOpenFolderDialog();
+                if(!folder){
+                    result.reject();
+                    return;
+                }
+            }
+            if(folder && !(await _confirmOpenIfInOtherProjectTab(folder))){
+                result.reject();
+                return;
+            }
+        } catch (e) {
+            console.error("Error checking the project tabs, opening the project here", e);
+        }
         // Confirm any unsaved changes first. We run the command in "prompt-only" mode, meaning it won't
         // actually close any documents even on success; we'll do that manually after the user also oks
         // the folder-browse dialog.
         CommandManager.execute(Commands.FILE_CLOSE_ALL, { promptOnly: true })
             .done(function () {
-                if (path) {
+                if (folder) {
                     // use specified path
-                    _loadProject(path).then(result.resolve, result.reject);
+                    _loadProject(folder).then(result.resolve, result.reject);
                 } else {
                     // Pop up a folder browse dialog
-                    FileSystem.showOpenDialog(false, true, Strings.CHOOSE_FOLDER, model.projectRoot.fullPath, null,
-                        function (err, files) {
-                            if (!err && files.length > 0) {
-                                // Load the new project into the folder tree
-                                _loadProject(files[0]).then(result.resolve, result.reject);
-                            } else {
-                                result.reject();
-                            }
-                        });
+                    _showOpenFolderDialog().then(picked => {
+                        if (picked) {
+                            // Load the new project into the folder tree
+                            _loadProject(picked).then(result.resolve, result.reject);
+                        } else {
+                            result.reject();
+                        }
+                    });
                 }
             })
             .fail(function () {

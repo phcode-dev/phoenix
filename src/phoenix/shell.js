@@ -44,6 +44,7 @@ initVFS();
 const MAX_ALLOWED_TAURI_WINDOWS = 30;
 const CLI_ARGS_QUERY_PARAM = 'CLI_ARGS';
 const CLI_CWD_QUERY_PARAM = 'CLI_CWD';
+let _isProjectTabPromise = null;
 let cliArgs, cliCWD, singleInstanceCLIHandler, quitTimeAppUpdateHandler, closeHandlerCb;
 const PHOENIX_WINDOW_PREFIX = 'phcode-';
 const PHOENIX_EXTENSION_WINDOW_PREFIX = 'extn-';
@@ -866,6 +867,143 @@ Phoenix.app = {
         });
     },
     openURLInPhoenixWindow: openURLInPhoenixWindow,
+    /**
+     * Project tabs (desktop app, Electron shell): a project window holds several Phoenix instances, each in
+     * its own tab. Resolves to true if this Phoenix instance is such a tab.
+     * @return {Promise<boolean>}
+     */
+    isProjectTab: function () {
+        if(!window.__ELECTRON__ || !window.electronAPI.isProjectTab){
+            return Promise.resolve(false);
+        }
+        if(!_isProjectTabPromise){
+            _isProjectTabPromise = window.electronAPI.isProjectTab().catch(err => {
+                console.error("Error checking if this window is a project tab", err);
+                return false;
+            });
+        }
+        return _isProjectTabPromise;
+    },
+    /**
+     * Tells the shell which project this instance has open. The shell shows the name on the project tab and
+     * uses the path to open a project in one tab only. Does nothing if this instance is not a project tab.
+     * @param {string} projectVFSPath full path of the project root
+     * @param {string} projectName
+     * @param {string} [defaultProjectVFSPath] full path of the default project, which the + button of the tab
+     * strip opens in a new tab
+     */
+    setProjectTabInfo: async function (projectVFSPath, projectName, defaultProjectVFSPath) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return;
+        }
+        let projectPath = "";
+        try{
+            projectPath = Phoenix.fs.getTauriPlatformPath(projectVFSPath) || "";
+        } catch (e) {
+            // not a path on disk, Eg. a project in the browser file system. The tab still shows the name.
+        }
+        let defaultProjectPath = "";
+        try{
+            defaultProjectPath = defaultProjectVFSPath ? Phoenix.fs.getTauriPlatformPath(defaultProjectVFSPath) : "";
+        } catch (e) {
+            // not a path on disk
+        }
+        return window.electronAPI.setTabInfo({projectPath, projectName: projectName || "", defaultProjectPath});
+    },
+    /**
+     * Tells the shell if this instance has unsaved changes. A project window that is closed asks its tabs with
+     * unsaved changes first. Does nothing if this instance is not a project tab.
+     * @param {boolean} hasUnsavedChanges
+     */
+    setProjectTabUnsavedChanges: async function (hasUnsavedChanges) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return;
+        }
+        return window.electronAPI.setTabInfo({hasUnsavedChanges: !!hasUnsavedChanges});
+    },
+    /**
+     * Opens a project folder in a new project tab of this window, or shows the tab that already has it.
+     * @param {string} projectVFSPath full path of the project root
+     * @return {Promise<string|null>} the label of the Phoenix instance in that tab, or null if this instance
+     * is not a project tab or the tab could not be opened (Eg. the tab limit is reached).
+     */
+    openProjectInTab: async function (projectVFSPath) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return null;
+        }
+        return window.electronAPI.openProjectTab(Phoenix.fs.getTauriPlatformPath(projectVFSPath));
+    },
+    /**
+     * @param {string} projectVFSPath full path of the project root
+     * @return {Promise<boolean>} true if another project tab, in any window, has this project open. Always
+     * false if this instance is not a project tab.
+     */
+    isProjectOpenInOtherTab: async function (projectVFSPath) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return false;
+        }
+        return !!(await window.electronAPI.findOtherProjectTab(Phoenix.fs.getTauriPlatformPath(projectVFSPath)));
+    },
+    /**
+     * Shows the other project tab that has this project open, if there is one. Never opens a tab.
+     * @param {string} projectVFSPath full path of the project root
+     * @return {Promise<boolean>} true if a tab was shown
+     */
+    showProjectTab: async function (projectVFSPath) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return false;
+        }
+        return !!(await window.electronAPI.findOtherProjectTab(Phoenix.fs.getTauriPlatformPath(projectVFSPath),
+            {show: true}));
+    },
+    /**
+     * Opens a project folder in a new project window, or shows the tab that already has it.
+     * @param {string} projectVFSPath full path of the project root
+     * @param {Object} [options]
+     * @param {boolean} [options.allowDuplicate] open the window even if a tab already has the project open
+     * @return {Promise<string|null>} the label of the Phoenix instance in that tab, or null if this instance
+     * is not a project tab or the window could not be opened (Eg. the tab limit is reached).
+     */
+    openProjectInNewWindow: async function (projectVFSPath, options) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return null;
+        }
+        return window.electronAPI.openProjectWindow(Phoenix.fs.getTauriPlatformPath(projectVFSPath), {
+            allowDuplicate: !!(options && options.allowDuplicate)
+        });
+    },
+    /**
+     * Opens a new project tab with the default project in this window, as the + button of the tab strip.
+     * Does nothing if this instance is not a project tab.
+     */
+    newProjectTab: async function () {
+        if(!(await Phoenix.app.isProjectTab())){
+            return null;
+        }
+        return window.electronAPI.newProjectTab();
+    },
+    /**
+     * Shows another project tab of this window. Does nothing if this instance is not a project tab.
+     * @param {string|number} which "next", "previous" (both wrap around) or the position of the tab in the
+     * tab strip, counted from 0.
+     */
+    activateProjectTab: async function (which) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return;
+        }
+        return window.electronAPI.activateProjectTab(which);
+    },
+    /**
+     * To be called when the window was asked to close (see onCloseWindowRequested) and the user cancelled,
+     * Eg. in the unsaved changes prompt. A project window that was closing stops closing its other tabs.
+     */
+    cancelCloseWindow: function () {
+        if(window.__ELECTRON__ && window.electronAPI.cancelClose){
+            window.electronAPI.cancelClose().catch(err => {
+                console.error("Error cancelling the window close", err);
+            });
+        }
+    },
     zoomWebView: function (scaleFactor = 1) {
         if(!Phoenix.isNativeApp){
             throw new Error("zoomWebView is not supported in browsers");

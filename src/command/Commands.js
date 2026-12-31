@@ -133,6 +133,15 @@ define(function (require, exports, module) {
     /** Opens new window */
     exports.FILE_NEW_WINDOW             = "file.new_window";            // DocumentCommandHandlers.js   handleFileNewWindow()
 
+    /** Opens a new project tab with the default project (desktop app with project tabs) */
+    exports.FILE_NEW_PROJECT_TAB        = "file.newProjectTab";         // DocumentCommandHandlers.js   handleNewProjectTab()
+
+    /** Shows the next project tab of the window (desktop app with project tabs) */
+    exports.FILE_NEXT_PROJECT_TAB       = "file.nextProjectTab";        // DocumentCommandHandlers.js   handleNextProjectTab()
+
+    /** Shows the previous project tab of the window (desktop app with project tabs) */
+    exports.FILE_PREVIOUS_PROJECT_TAB   = "file.previousProjectTab";    // DocumentCommandHandlers.js   handlePreviousProjectTab()
+
     /** Closes current window */
     exports.FILE_CLOSE_WINDOW           = "file.close_window";          // DocumentCommandHandlers.js   handleFileCloseWindow()
 

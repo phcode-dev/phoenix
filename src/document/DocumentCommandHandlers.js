@@ -1953,8 +1953,45 @@ define(function (require, exports, module) {
         await newPhoenixWindow(args, cwd);
     }
 
-    function handleFileNewWindow() {
+    async function handleFileNewWindow() {
+        if(Phoenix.isNativeApp && await Phoenix.app.isProjectTab()) {
+            // With project tabs a project is open in one tab only, so the new window cannot show the project of
+            // this one. It opens with the default project, which can be open in any number of windows.
+            await Phoenix.app.openProjectInNewWindow(ProjectManager.getWelcomeProjectPath(), {allowDuplicate: true});
+            return;
+        }
         newPhoenixWindow([]);
+    }
+
+    let _unsavedChangesReported = false;
+    /**
+     * A project window that is closed asks its tabs with unsaved changes first, so the shell is told when this
+     * instance starts or stops having unsaved changes.
+     */
+    function _reportUnsavedChangesToProjectTab() {
+        if(!Phoenix.isNativeApp) {
+            return;
+        }
+        const hasUnsavedChanges = DocumentManager.getAllOpenDocuments().some(doc => doc.isDirty);
+        if(hasUnsavedChanges === _unsavedChangesReported) {
+            return;
+        }
+        _unsavedChangesReported = hasUnsavedChanges;
+        Phoenix.app.setProjectTabUnsavedChanges(hasUnsavedChanges).catch(err => {
+            console.error("Error reporting unsaved changes to the project tab", err);
+        });
+    }
+
+    function handleNewProjectTab() {
+        return Phoenix.app.newProjectTab();
+    }
+
+    function handleNextProjectTab() {
+        return Phoenix.app.activateProjectTab("next");
+    }
+
+    function handlePreviousProjectTab() {
+        return Phoenix.app.activateProjectTab("previous");
     }
 
     /** Show a textfield to rename whatever is currently selected in the sidebar (or current doc if nothing else selected) */
@@ -2486,6 +2523,7 @@ define(function (require, exports, module) {
             }, closeFail=>{
                 console.log('close fail: ', closeFail);
                 closeInProgress = false;
+                Phoenix.app.cancelCloseWindow();
             });
             return false;
         });
@@ -2498,6 +2536,7 @@ define(function (require, exports, module) {
             attachBrowserUnloadHandler();
         }
     }
+
 
     /** Do some initialization when the DOM is ready **/
     AppInit.htmlReady(function () {
@@ -2618,6 +2657,9 @@ define(function (require, exports, module) {
     }
     CommandManager.register(Strings.CMD_OPEN_IN_DEFAULT_APP,         Commands.NAVIGATE_OPEN_IN_DEFAULT_APP,   openDefaultApp, _designModeOpts);
     CommandManager.register(Strings.CMD_NEW_BRACKETS_WINDOW,         Commands.FILE_NEW_WINDOW,                handleFileNewWindow, _designModeOpts);
+    CommandManager.register(Strings.CMD_NEW_PROJECT_TAB,             Commands.FILE_NEW_PROJECT_TAB,           handleNewProjectTab, _designModeOpts);
+    CommandManager.register(Strings.CMD_NEXT_PROJECT_TAB,            Commands.FILE_NEXT_PROJECT_TAB,          handleNextProjectTab, _designModeOpts);
+    CommandManager.register(Strings.CMD_PREVIOUS_PROJECT_TAB,        Commands.FILE_PREVIOUS_PROJECT_TAB,      handlePreviousProjectTab, _designModeOpts);
     CommandManager.register(quitString,                              Commands.FILE_QUIT,                      handleFileCloseWindow, _designModeOpts);
     CommandManager.register(Strings.CMD_SHOW_IN_TREE,                Commands.NAVIGATE_SHOW_IN_FILE_TREE,     handleShowInTree, _designModeOpts);
 
@@ -2632,8 +2674,17 @@ define(function (require, exports, module) {
     ProjectManager.on("projectOpen", ()=>{
         alwaysOverwriteTillProjectSwitch = false;
         _updateTitle();
+        const projectRoot = ProjectManager.getProjectRoot();
+        if(Phoenix.isNativeApp && projectRoot) {
+            // the project tab of this instance shows the project name
+            Phoenix.app.setProjectTabInfo(projectRoot.fullPath, projectRoot.name,
+                ProjectManager.getWelcomeProjectPath()).catch(err => {
+                console.error("Error reporting the project to the project tab", err);
+            });
+        }
     });
     DocumentManager.on("dirtyFlagChange", handleDirtyChange);
+    DocumentManager.on("dirtyFlagChange", _reportUnsavedChangesToProjectTab);
     DocumentManager.on("fileNameChange", handleCurrentFileChange);
     MainViewManager.on("currentFileChange", handleCurrentFileChange);
 
