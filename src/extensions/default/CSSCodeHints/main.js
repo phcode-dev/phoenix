@@ -39,11 +39,9 @@ define(function (require, exports, module) {
         CSSProperties = require("text!CSSProperties.json"),
         properties = JSON.parse(CSSProperties);
 
-    /**
-     * Emmet API:
-     * This provides a function to expand abbreviations into full CSS properties.
-     */
-    const expandAbbr = Phoenix.libs.Emmet.expand;
+    const { extract, parseStylesheet, stringifyStylesheet, resolveConfig } = Phoenix.libs.Emmet.module;
+    // the cache keeps Emmet from rebuilding its snippets on every key press
+    const emmetConfig = resolveConfig({ syntax: "css", type: "stylesheet", maxRepeat: 400, cache: {} });
     let enabled = true; // whether Emmet is enabled or not in preferences
 
     require("./css-lint");
@@ -207,8 +205,12 @@ define(function (require, exports, module) {
         lastContext = null;
         this.info = CSSUtils.getInfoAtPos(editor, cursor);
 
+        // `fz1.5` or `m10+p20` is more than a property name, so no trigger key keeps its hints open
+        const hasLongEmmetHint = () =>
+            (_expandEmmet(editor, cursor, this.info.name.substr(0, this.info.offset)) || {}).start !== undefined;
+
         if (this.info.context !== CSSUtils.PROP_NAME && this.info.context !== CSSUtils.PROP_VALUE) {
-            return false;
+            return hasLongEmmetHint();
         }
 
         if (implicitChar) {
@@ -221,7 +223,8 @@ define(function (require, exports, module) {
             }
 
             return (this.primaryTriggerKeys.indexOf(implicitChar) !== -1) ||
-                (this.secondaryTriggerKeys.indexOf(implicitChar) !== -1);
+                (this.secondaryTriggerKeys.indexOf(implicitChar) !== -1) ||
+                (this.info.context === CSSUtils.PROP_NAME && hasLongEmmetHint());
         } else if (this.info.context === CSSUtils.PROP_NAME) {
             if (this.info.offset === 0) {
                 this.exclusion = this.info.name;
@@ -480,101 +483,29 @@ define(function (require, exports, module) {
                 }
             }
 
-            // pushedHints stores all the hints that will be displayed to the user
             let pushedHints = formatHints(result);
-
-            // make sure that emmet feature is on in preferences
-            if (enabled) {
-
-                // needle gives the current word before cursor, make sure that it exists
-                // also needle shouldn't contain `-`, because for example if user typed:
-                // `box-siz` then in that case it is very obvious that user wants to type `box-sizing`
-                // but emmet expands it `box: siz;`. So we prevent calling emmet when needle has `-`.
-                if (needle && !needle.includes('-')) {
-
-                    // wrapped in try catch block because EXPAND_ABBR might throw error when it gets unexpected
-                    // characters such as `, =, etc
-                    try {
-                        let expandedAbbr = expandAbbr(needle, { syntax: "css", type: "stylesheet", maxRepeat: 400 });
-                        if (expandedAbbr && _isEmmetExpandable(needle, expandedAbbr)) {
-
-                            // if the expandedAbbr doesn't have any numbers, we should split the expandedAbbr to,
-                            // get its first word before `:`.
-                            // For instance, `m` expands to `margin: ;`. Here the `: ;` is unnecessary.
-                            // Also, `bgc` expands to `background-color: #fff;`. Here we don't need the `: #fff;`
-                            // as we have cssIntelligence to display hints based on the property
-                            if (!_isEmmetAbbrNumeric(expandedAbbr)) {
-                                expandedAbbr = expandedAbbr.split(':')[0];
-                            }
-
-                            // token is required for highlighting the matched part. It gives access to
-                            // stringRanges property. Refer to `formatHints()` function in this file for more detail
-                            const [token] = StringMatch.codeHintsSort(needle, [expandedAbbr]);
-
-                            // this displays an emmet icon at the side of the hint
-                            // this gives an idea to the user that the hint is coming from Emmet
-                            let $icon = $(`<a class="emmet-css-code-hint" style="text-decoration: none">Emmet</a>`);
-
-                            // if MDN_URL is available for the property, add the href attribute to redirect to mdn
-                            if (mdnPropertiesUrls[expandedAbbr]) {
-                                $icon.attr("href", mdnPropertiesUrls[expandedAbbr]);
-                                $icon.attr("title", Strings.DOCS_MORE_LINK_MDN_TITLE);
-                            }
-
-                            const $emmetHintObj = $("<span>")
-                                .addClass("brackets-css-hints brackets-hints")
-                                .attr("data-val", expandedAbbr)
-                                .attr("data-isEmmet", true)
-                                .css("margin-right", "48px");
-
-                            // for highlighting the already-typed characters
-                            if (token.stringRanges) {
-                                token.stringRanges.forEach(function (range) {
-                                    if (range.matched) {
-                                        $emmetHintObj.append($("<span>")
-                                            .text(range.text)
-                                            .addClass("matched-hint"));
-                                    } else {
-                                        $emmetHintObj.append(range.text);
-                                    }
-                                });
-                            } else {
-                                // fallback
-                                $emmetHintObj.text(expandedAbbr);
-                            }
-
-                            // add the emmet icon to the final hint object
-                            $emmetHintObj.append($icon);
-
-                            if (pushedHints) {
-
-                                // to remove duplicate hints. one comes from emmet and other from default css hints.
-                                // we remove the default css hints and push emmet hint at the beginning.
-                                for (let i = 0; i < pushedHints.length; i++) {
-                                    if (pushedHints[i][0].getAttribute('data-val') === expandedAbbr) {
-                                        pushedHints.splice(i, 1);
-                                        break;
-                                    }
-                                }
-                                pushedHints.unshift($emmetHintObj);
-                            } else {
-                                pushedHints = $emmetHintObj;
-                            }
-                        }
-                    } catch (e) {
-                        // pass
-                    }
-                }
+            const emmet = _expandEmmet(this.editor, this.cursor, needle);
+            if (emmet) {
+                pushedHints = pushedHints.filter($hint => $hint.attr("data-val") !== emmet.value);
+                pushedHints.unshift(_formatEmmetHint(emmet));
             }
 
             return {
                 hints: pushedHints,
                 match: null, // the CodeHintManager should not format the results
-                selectInitial: selectInitial,
+                // a property name has no number, so without Emmet only loose matches are left for one
+                selectInitial: selectInitial && !(enabled && !emmet && /\d/.test(needle)),
                 handleWideResults: false
             };
         }
-        return null;
+
+        const emmet = _expandEmmet(this.editor, this.cursor);
+        return emmet && {
+            hints: [_formatEmmetHint(emmet)],
+            match: null,
+            selectInitial: true,
+            handleWideResults: false
+        };
     };
 
     /**
@@ -603,6 +534,96 @@ define(function (require, exports, module) {
      */
     function _isEmmetAbbrNumeric(expandedAbbr) {
         return expandedAbbr.match(/\d/) !== null && !expandedAbbr.includes('#') && !expandedAbbr.includes(',');
+    }
+
+    function _hasFinishedValue({ value }) {
+        const isPlaceholder = token => token.type === "Field" ||
+            (token.arguments || []).some(argument => argument.value.some(isPlaceholder));
+        const tokens = value.flatMap(part => part.value);
+        return tokens.length > 0 && !tokens.some(isPlaceholder);
+    }
+
+    function _isValidCSS(declarations) {
+        const { style } = document.createElement("div");
+        return declarations.split("\n").every(declaration => {
+            style.cssText = declaration;
+            return style.length > 0;
+        });
+    }
+
+    /**
+     * Letters alone can also be a property name that is being typed. So they count as a short form
+     * of a value, like `df`, only when they begin with a full snippet name, give a value that we know
+     * for the property and no property name begins with them.
+     */
+    function _isValueShortForm(abbreviation, node, declaration) {
+        const { name, snippet } = node;
+        const values = (properties[name] && properties[name].values) || [];
+        return values.some(value => !cssWideKeywords.includes(value) && declaration === `${name}: ${value};`) &&
+            _hasFinishedValue(node) && !!snippet && abbreviation.startsWith(snippet.key) &&
+            !Object.keys(properties).some(property => property.startsWith(abbreviation));
+    }
+
+    /**
+     * Expands the Emmet abbreviation before the cursor.
+     *
+     * @param {Editor} editor
+     * @param {{line: number, ch: number}} cursor
+     * @param {string} [needle] the property name typed so far, when the cursor is in one
+     * @returns {?{abbreviation: string, value: string, start: (number|undefined)}} `value` is a full
+     * declaration or just a property name. `start` comes when the abbreviation is more than the
+     * property name being typed, the declaration then replaces everything from that column.
+     */
+    function _expandEmmet(editor, cursor, needle) {
+        const line = editor.document.getLine(cursor.line);
+        const abbr = enabled && extract(line, cursor.ch, { type: "stylesheet", lookAhead: false });
+        // a colon starts a value, which has its own hints. A hyphen after a letter with no number
+        // behind it is a property name being typed: `box-siz` is not `box: siz;`
+        if (!abbr || /:|(^|[a-z])-([^\d.]|$)/i.test(abbr.abbreviation)) {
+            return null;
+        }
+        const { abbreviation, start } = abbr;
+        const isNeedle = abbreviation === needle;
+        const startsPropertyName = () => {
+            const info = CSSUtils.getInfoAtPos(editor, { line: cursor.line, ch: start + 1 });
+            return info.context === CSSUtils.PROP_NAME && info.offset === 1;
+        };
+        try {
+            const nodes = parseStylesheet(abbreviation, emmetConfig);
+            const declaration = stringifyStylesheet(nodes, emmetConfig);
+            const [property] = nodes;
+            const isRealProperty = !!properties[property.name] || _isValidCSS(`${property.name}: inherit;`);
+            const isProperty = isNeedle && isRealProperty && _isEmmetExpandable(needle, declaration) &&
+                StringMatch.codeHintsSort(needle, [property.name]).length > 0;
+            const isDeclaration = /^[a-z]+$/i.test(abbreviation)
+                ? _isEmmetAbbrNumeric(declaration) ||
+                    (!isProperty && _isValueShortForm(abbreviation, property, declaration))
+                : nodes.every(_hasFinishedValue);
+            if (isDeclaration && _isValidCSS(declaration) && (isNeedle || startsPropertyName())) {
+                return { abbreviation, value: declaration, start: isNeedle ? undefined : start };
+            }
+            return isProperty ? { abbreviation, value: property.name } : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function _formatEmmetHint({ abbreviation, value, start }) {
+        const [match] = StringMatch.codeHintsSort(abbreviation, [value]);
+        const $icon = $(`<a class="emmet-css-code-hint" style="text-decoration: none">Emmet</a>`);
+        if (mdnPropertiesUrls[value]) {
+            $icon.attr({ href: mdnPropertiesUrls[value], title: Strings.DOCS_MORE_LINK_MDN_TITLE });
+        }
+        const $hint = $("<span>")
+            .addClass("brackets-css-hints brackets-hints")
+            .attr({ "data-val": value, "data-is-emmet": true, "data-emmet-start": start })
+            .css("margin-right", "48px");
+        ((match && match.stringRanges) || [{ text: value }]).forEach(range => {
+            $hint.append(range.matched
+                ? $("<span>").text(range.text).addClass("matched-hint")
+                : document.createTextNode(range.text));
+        });
+        return $hint.append($icon);
     }
 
 
@@ -684,21 +705,31 @@ define(function (require, exports, module) {
             keepHints = false,
             adjustCursor = false,
             newCursor,
-            ctx;
+            ctx,
+            emmetStart;
 
         if (hint.jquery) {
-            hint.data("isEmmet") && Metrics.countEvent(Metrics.EVENT_TYPE.CODE_HINTS, "emmet", "cssInsert");
+            !isLiveHighlight && hint.data("isEmmet") &&
+                Metrics.countEvent(Metrics.EVENT_TYPE.CODE_HINTS, "emmet", "cssInsert");
+            emmetStart = hint.data("emmetStart");
             hint = hint.data("val") + ""; // font-weight: 400, 400 is returned as number so,
         }
 
-        if (this.info.context !== CSSUtils.PROP_NAME && this.info.context !== CSSUtils.PROP_VALUE) {
+        if (emmetStart === undefined &&
+                this.info.context !== CSSUtils.PROP_NAME && this.info.context !== CSSUtils.PROP_VALUE) {
             return false;
         }
 
         start.line = end.line = cursor.line;
         start.ch = cursor.ch - offset;
 
-        if (this.info.context === CSSUtils.PROP_NAME) {
+        if (emmetStart !== undefined) {
+            const textBefore = this.editor.document.getLine(cursor.line).slice(0, emmetStart);
+            start.ch = emmetStart;
+            end.ch = cursor.ch;
+            // the declarations get a line each only when the abbreviation is alone on its line
+            hint = hint.replace(/\n/g, textBefore.trim() ? " " : "\n" + textBefore);
+        } else if (this.info.context === CSSUtils.PROP_NAME) {
             keepHints = true;
             var textAfterCursor = this.info.name.substr(this.info.offset);
             if (this.info.name.length === 0 || CodeHintManager.hasValidExclusion(this.exclusion, textAfterCursor)) {
