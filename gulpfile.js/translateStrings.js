@@ -431,6 +431,80 @@ async function translate() {
     }
 }
 
+// ---- text of the desktop shell ----
+
+// The Electron shell (phoenix-desktop repository) draws a few texts itself: the project tab strip, its menus and
+// the tab limit dialogs. Its English text is in src-electron/nls/root.json of that repository. To have it
+// translated with everything else, the translation run copies it to the end of src/nls/root/strings.js, between
+// the two marker comments below and with DESKTOP_ before each key. The translations stay in this repository only:
+// at run time Phoenix sends its DESKTOP_ strings to the shell (see setProjectTabStrings in src/phoenix/shell.js).
+//
+// Nothing happens if phoenix-desktop is not checked out next to this repository (or at PHOENIX_DESKTOP_DIR): the
+// strings injected by the last run that had it stay as they are.
+const DESKTOP_KEY_PREFIX = 'DESKTOP_';
+const DESKTOP_STRINGS_BEGIN = '// phoenix-desktop-repo auto injected translations begin';
+const DESKTOP_STRINGS_END = '// phoenix-desktop-repo auto injected translations end';
+// a note for who reads strings.js, injected with the strings
+const DESKTOP_STRINGS_NOTE = `    // ---------------------------------------------------------------------------------------------------------
+    // Text of the desktop shell (project tab strip, its menus and dialogs). DO NOT EDIT anything between the
+    // begin and end markers: it is injected from src-electron/nls/root.json of the phoenix-desktop repository
+    // when the translations are run (npm run translateLocal). Change a text there, not here.
+`;
+const ROOT_STRINGS_FILE = path.resolve(__dirname, '..', 'src', 'nls', 'root', 'strings.js');
+
+// the nls folder of the shell, or null if the phoenix-desktop repository is not there
+function _getDesktopShellNlsDir() {
+    const desktopDir = process.env.PHOENIX_DESKTOP_DIR || path.resolve(__dirname, '..', '..', 'phoenix-desktop');
+    const shellNlsDir = path.join(desktopDir, 'src-electron', 'nls');
+    return fs.existsSync(path.join(shellNlsDir, 'root.json')) ? shellNlsDir : null;
+}
+
+/**
+ * Puts the English text of the desktop shell into src/nls/root/strings.js, replacing what an earlier run put
+ * there. Call before the translation.
+ * @return {boolean} true if strings.js was changed
+ */
+function injectDesktopShellStrings() {
+    const shellNlsDir = _getDesktopShellNlsDir();
+    if (!shellNlsDir) {
+        console.log('Desktop shell strings not injected: phoenix-desktop repository not found.');
+        return false;
+    }
+    const shellRoot = JSON.parse(fs.readFileSync(path.join(shellNlsDir, 'root.json'), 'utf8'));
+    const lines = Object.keys(shellRoot).sort().map(key =>
+        `    ${JSON.stringify(DESKTOP_KEY_PREFIX + key)}: ${JSON.stringify(shellRoot[key])}`);
+    const block = `    ${DESKTOP_STRINGS_BEGIN}\n${DESKTOP_STRINGS_NOTE}${lines.join(',\n')}\n` +
+        `    ${DESKTOP_STRINGS_END}\n`;
+    const source = fs.readFileSync(ROOT_STRINGS_FILE, 'utf8');
+    const begin = source.indexOf(DESKTOP_STRINGS_BEGIN);
+    const end = source.indexOf(DESKTOP_STRINGS_END);
+    let updated;
+    if (begin !== -1 && end > begin) {
+        const blockStart = source.lastIndexOf('\n', begin) + 1;
+        const blockEnd = source.indexOf('\n', end) + 1;
+        updated = source.slice(0, blockStart) + block + source.slice(blockEnd);
+    } else {
+        // first time: at the end of the strings, after a comma on what was the last one
+        const close = source.lastIndexOf('});');
+        if (close === -1) {
+            throw new Error(`Cannot inject the desktop shell strings: no "});" in ${ROOT_STRINGS_FILE}`);
+        }
+        const before = source.slice(0, close).replace(/\s*$/, '');
+        // an empty line sets the block apart
+        updated = `${before}${before.endsWith(',') ? '' : ','}\n\n${block}${source.slice(close)}`;
+    }
+    if (updated === source) {
+        return false;
+    }
+    fs.writeFileSync(ROOT_STRINGS_FILE, updated);
+    // the strings in memory are those of the file as it was
+    delete require.cache[require.resolve(ROOT_STRINGS_FILE)];
+    require(ROOT_STRINGS_FILE);
+    rootStrings = requireDefinedStrings;
+    console.log(`Desktop shell strings: ${lines.length} strings injected into src/nls/root/strings.js`);
+    return true;
+}
+
 // ---- mdviewer translation ----
 
 /**
@@ -674,6 +748,7 @@ async function reportMissingTranslations() {
 exports.translate = translate;
 exports.reportMissingTranslations = reportMissingTranslations;
 exports.translateMdviewer = translateMdviewer;
+exports.injectDesktopShellStrings = injectDesktopShellStrings;
 exports.coreAiTranslate = coreAiTranslate;
 exports.shallowEqual = shallowEqual;
 exports.getSortedObject = getSortedObject;

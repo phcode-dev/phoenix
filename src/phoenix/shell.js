@@ -922,6 +922,19 @@ Phoenix.app = {
         return window.electronAPI.setTabInfo({hasUnsavedChanges: !!hasUnsavedChanges});
     },
     /**
+     * Gives the shell its user visible text (tab strip tooltips, tab menus, tab limit dialogs) in the language
+     * of this instance. The shell saves it and starts with it the next time; it shows English for what it was
+     * never given. Does nothing if this instance is not a project tab.
+     * @param {Object<string, string>} strings shell string key -> translated text
+     * @param {string} locale the language of the text, Eg. "de"
+     */
+    setProjectTabStrings: async function (strings, locale) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return;
+        }
+        return window.electronAPI.setTabInfo({strings, locale});
+    },
+    /**
      * Opens a project folder in a new project tab of this window, or shows the tab that already has it.
      * @param {string} projectVFSPath full path of the project root
      * @return {Promise<string|null>} the label of the Phoenix instance in that tab, or null if this instance

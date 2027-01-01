@@ -440,8 +440,17 @@ function releaseProd() {
  * @return {Promise<void>} Rejects if either translation pass fails.
  */
 async function translateStrings() {
+    Translate.injectDesktopShellStrings();
     await Translate.translate();
     await Translate.translateMdviewer();
+}
+
+/** Copy the English text that the desktop shell draws from the phoenix-desktop repository into the root strings,
+ * without translating.
+ * @return {Promise<void>}
+ */
+async function injectDesktopShellStrings() {
+    Translate.injectDesktopShellStrings();
 }
 
 /** List the strings that are not translated in the Phoenix and Markdown viewer locales, without translating.
@@ -1166,6 +1175,7 @@ exports.zipTestFiles = series(prepareBuilderTestFixture, zipTestFiles);
 exports.serveExternal = series(exports.build, serveExternal);
 exports.serveExternal = series(exports.build, serveExternal);
 exports.translateStrings = series(translateStrings);
+exports.injectDesktopShellStrings = series(injectDesktopShellStrings);
 exports.reportMissingTranslations = series(reportMissingTranslations);
 exports.default = series(exports.build);
 exports.patchVersionBump = series(patchVersionBump);
