@@ -1,0 +1,67 @@
+name: 'Desktop project tab checks on pull request'
+# Scripted checks of the project tabs of the Electron shell (phoenix-desktop: src-electron/test-tabs): tabs,
+# windows, quitting and the app updater. They start the shell of phoenix-desktop main as it runs in
+# development, against the sources of this pull request, so they need no packaged build. The Jasmine suites
+# of the other desktop workflows run inside one tab and cannot cover these. A workflow of its own, so that
+# its result does not wait for those suites.
+on:
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: pr-desktop-tab-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tab-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-22.04, windows-latest, macos-15 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: install dependencies (ubuntu only)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install xvfb
+
+      - name: build phoenix
+        shell: bash
+        env:
+          PRO_REPO_URL: ${{ secrets.PRO_REPO_URL }}
+          PRO_REPO_ACCESS_TOKEN: ${{ secrets.PRO_REPO_ACCESS_TOKEN }}
+        run: |
+          npm ci
+          npm run build
+          # the node side of Phoenix runs from the sources here: its packages, which `npm run serve` installs
+          cd src-node
+          npm install
+
+      # The shell looks for Phoenix in ../phoenix, which is where this repository is checked out.
+      - name: Download phoenix desktop
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ..
+          git clone https://github.com/phcode-dev/phoenix-desktop.git
+          cd phoenix-desktop
+          npm ci
+
+      - name: Run project tab checks (linux)
+        if: runner.os == 'Linux'
+        working-directory: ../phoenix-desktop
+        run: xvfb-run -a node src-electron/test-tabs/run-ci.js
+
+      - name: Run project tab checks
+        if: runner.os != 'Linux'
+        working-directory: ../phoenix-desktop
+        run: node src-electron/test-tabs/run-ci.js
