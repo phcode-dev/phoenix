@@ -1,8 +1,8 @@
 {
     "name": "@phcode/node-core",
     "description": "Phoenix Node Core",
-    "version": "26.0.2-0",
-    "apiVersion": "26.0.2",
+    "version": "27.0.0-0",
+    "apiVersion": "27.0.0",
     "keywords": [],
     "author": "arun@core.ai",
     "homepage": "https://github.com/phcode-dev/phoenix",
