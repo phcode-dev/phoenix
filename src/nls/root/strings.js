@@ -3688,5 +3688,29 @@ define({
     "MIGRATE_INTERRUPTED_FINAL": "To copy the rest, choose {0}.",
     "MIGRATE_UNREACHABLE_TITLE": "Could not reach the old site",
     "MIGRATE_UNREACHABLE_MESSAGE": "{APP_NAME} could not connect to {0} to look for your projects and settings, so nothing has been changed. Check your internet connection, then try again with {1}.",
-    "CMD_MIGRATE_DATA": "Migrate My Data From {0}\u2026"
+    "CMD_MIGRATE_DATA": "Migrate My Data From {0}\u2026",
+
+    // phoenix-desktop-repo auto injected translations begin
+    // ---------------------------------------------------------------------------------------------------------
+    // Text of the desktop shell (project tab strip, its menus and dialogs). DO NOT EDIT anything between the
+    // begin and end markers: it is injected from src-electron/nls/root.json of the phoenix-desktop repository
+    // when the translations are run (npm run translateLocal). Change a text there, not here.
+    "DESKTOP_ALL_TABS": "All Tabs",
+    "DESKTOP_CANCEL": "Cancel",
+    "DESKTOP_CLOSE_OTHER_TABS": "Close Other Tabs",
+    "DESKTOP_CLOSE_TAB": "Close Tab",
+    "DESKTOP_CLOSE_TABS_TO_RIGHT": "Close Tabs to the Right",
+    "DESKTOP_LOW_MEMORY_MESSAGE": "Opening one more project may slow things down. You may need to close some project tabs.",
+    "DESKTOP_LOW_MEMORY_TITLE": "This computer is low on memory",
+    "DESKTOP_MAX_TABS_MESSAGE": "Close a project tab to open another one.",
+    "DESKTOP_MAX_TABS_TITLE": "Too many projects are open",
+    "DESKTOP_MOVE_TAB_TO_NEW_WINDOW": "Move Tab to New Window",
+    "DESKTOP_MOVE_TAB_TO_WINDOW": "Move Tab to Window \"{0}\"",
+    "DESKTOP_NEW_TAB": "New Tab",
+    "DESKTOP_OPEN_ANYWAY": "Open Anyway",
+    "DESKTOP_OPEN_PROJECT_TITLE": "Open Project",
+    "DESKTOP_WINDOW_CLOSE": "Close",
+    "DESKTOP_WINDOW_MAXIMIZE": "Maximize",
+    "DESKTOP_WINDOW_MINIMIZE": "Minimize"
+    // phoenix-desktop-repo auto injected translations end
 });

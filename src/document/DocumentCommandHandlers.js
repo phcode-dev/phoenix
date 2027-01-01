@@ -1982,6 +1982,22 @@ define(function (require, exports, module) {
         });
     }
 
+    // The desktop shell draws the tab strip, its menus and a few dialogs itself. Its text is translated here, as
+    // the DESKTOP_ strings (injected from the phoenix-desktop repository, see gulpfile.js/translateStrings.js), and
+    // this instance knows the language: so it sends them, without the prefix.
+    const DESKTOP_SHELL_STRING_PREFIX = "DESKTOP_";
+    function _sendStringsToProjectTabShell() {
+        const shellStrings = {};
+        for(const key of Object.keys(Strings)){
+            if(key.startsWith(DESKTOP_SHELL_STRING_PREFIX)){
+                shellStrings[key.substring(DESKTOP_SHELL_STRING_PREFIX.length)] = Strings[key];
+            }
+        }
+        Phoenix.app.setProjectTabStrings(shellStrings, brackets.getLocale()).catch(err => {
+            console.error("Error sending the translated text to the project tab shell", err);
+        });
+    }
+
     function handleNewProjectTab() {
         return Phoenix.app.newProjectTab();
     }
@@ -2685,6 +2701,9 @@ define(function (require, exports, module) {
     });
     DocumentManager.on("dirtyFlagChange", handleDirtyChange);
     DocumentManager.on("dirtyFlagChange", _reportUnsavedChangesToProjectTab);
+    if(Phoenix.isNativeApp) {
+        AppInit.appReady(_sendStringsToProjectTabShell);
+    }
     DocumentManager.on("fileNameChange", handleCurrentFileChange);
     MainViewManager.on("currentFileChange", handleCurrentFileChange);
 
