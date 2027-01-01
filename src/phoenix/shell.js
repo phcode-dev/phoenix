@@ -45,7 +45,7 @@ const MAX_ALLOWED_TAURI_WINDOWS = 30;
 const CLI_ARGS_QUERY_PARAM = 'CLI_ARGS';
 const CLI_CWD_QUERY_PARAM = 'CLI_CWD';
 let _isProjectTabPromise = null;
-let cliArgs, cliCWD, singleInstanceCLIHandler, quitTimeAppUpdateHandler, closeHandlerCb;
+let cliArgs, cliCWD, singleInstanceCLIHandler, closeHandlerCb;
 const PHOENIX_WINDOW_PREFIX = 'phcode-';
 const PHOENIX_EXTENSION_WINDOW_PREFIX = 'extn-';
 
@@ -339,12 +339,6 @@ Phoenix.app = {
             return window.electronAPI.getProcessId();
         }
     },
-    registerQuitTimeAppUpdateHandler: function (handler) {
-        if(!Phoenix.isNativeApp){
-            throw new Error("registerQuitTimeAppUpdateHandler is not supported in browsers");
-        }
-        quitTimeAppUpdateHandler = handler;
-    },
     toggleDevtools: async function () {
         if(!Phoenix.isNativeApp){
             throw new Error("toggle_devtools is not supported in browsers");
@@ -405,14 +399,6 @@ Phoenix.app = {
         }
         if(instanceCount === 1 && !extensionWindowCount) {
             // we are the only window, so use process quit as in some os, hidden tauri windows will prevent app quit.
-            if(!forceClose && quitTimeAppUpdateHandler){
-                try{
-                    await quitTimeAppUpdateHandler();
-                }catch (e) {
-                    // we never fail the quit loop, ele the window ill never go away.
-                    console.error(e);
-                }
-            }
             if(window.__TAURI__){
                 window.__TAURI__.process.exit(0);
             } else if(window.__ELECTRON__){
@@ -507,6 +493,7 @@ Phoenix.app = {
      * file that was double-clicked (or folder using open with) in os file explorer/cli.
      * @param {function([string]cliArgs, cwd)} handlerFn - the handler function will receive two args on callback, the cliArgs
      *  of the other phoenix process that was invoked to open the file and its current working dir. cwd may be null
+     *  A third arg is true if the shell chose this instance to act on the request (desktop app with project tabs).
      * @return {*}
      */
     setSingleInstanceCLIArgsHandler: function (handlerFn) {
@@ -557,8 +544,10 @@ Phoenix.app = {
             });
         } else if(window.__ELECTRON__){
             // Listen for single instance event from main process
+            // payload.targeted: with project tabs the shell sends the event to one instance only, the one that
+            // should act on it, which may not be the primary one.
             window.electronAPI.onSingleInstance((payload) => {
-                handlerFn(payload.args, payload.cwd);
+                handlerFn(payload.args, payload.cwd, !!payload.targeted);
             });
             // macOS deep linking (scheme-request-received, get_mac_deep_link_requests) not implemented for Electron yet
             // Implement macOS open-with handling when needed. we dont have a electron edge now in mac/windows.

@@ -1821,21 +1821,7 @@ define(function (require, exports, module) {
                     .finally(()=>{
                         raceAgainstTime(_safeNodeTerminate())
                             .finally(()=>{
-                                // In Electron multi-window case, use allowClose() to bypass
-                                // the close handler (which would otherwise trigger another
-                                // cleanup cycle). But for last window, closeWindow() calls
-                                // quitApp() (no loop) and runs quitTimeAppUpdateHandler.
-                                if(window.__ELECTRON__) {
-                                    Phoenix.app.getPhoenixInstanceCount().then(count => {
-                                        if(count === 1) {
-                                            Phoenix.app.closeWindow();
-                                        } else {
-                                            window.electronAPI.allowClose();
-                                        }
-                                    });
-                                } else {
-                                    Phoenix.app.closeWindow();
-                                }
+                                _finishClosingNativeWindow();
                             });
                     });
             },
@@ -1843,6 +1829,57 @@ define(function (require, exports, module) {
                 console.error("Quit failed! ", err);
             }
         );
+    }
+
+    /**
+     * The last step of closing this window, after the unsaved changes prompt and the cleanup are done.
+     * A project tab only tells the shell that it can go. The shell knows when the last one is gone: it ends
+     * the app then, and installs a scheduled app update first (the editor has no part in that, see
+     * extensionsIntegrated/appUpdater/main.js). Other Electron windows count the instances themselves.
+     */
+    function _finishClosingNativeWindow() {
+        if(!window.__ELECTRON__) {
+            Phoenix.app.closeWindow();
+            return;
+        }
+        Phoenix.app.isProjectTab().then(isTab => {
+            if(isTab) {
+                window.electronAPI.allowClose();
+                return;
+            }
+            // closeWindow() would start a new close sequence and loop, except in the last window, where it
+            // quits the app.
+            Phoenix.app.getPhoenixInstanceCount().then(count => {
+                if(count === 1) {
+                    Phoenix.app.closeWindow();
+                } else {
+                    window.electronAPI.allowClose();
+                }
+            });
+        });
+    }
+
+    /**
+     * File > Quit. With project tabs it closes every tab of every window: the shell asks first if there are
+     * several, then asks each tab to close, so each one still prompts for its unsaved changes.
+     */
+    function handleFileQuit(commandData) {
+        if(Phoenix.isNativeApp && window.__ELECTRON__ && window.electronAPI.quitAllProjectTabs) {
+            const result = new $.Deferred();
+            Phoenix.app.isProjectTab().then(isTab => {
+                if(!isTab) {
+                    handleFileCloseWindow(commandData);
+                    result.resolve();
+                    return;
+                }
+                return window.electronAPI.quitAllProjectTabs().then(() => result.resolve());
+            }).catch(err => {
+                console.error("Quit failed! ", err);
+                result.reject(err);
+            });
+            return result.promise();
+        }
+        return handleFileCloseWindow(commandData);
     }
 
     async function newPhoenixWindow(cliArgsArray = null, cwd=null) {
@@ -1929,8 +1966,9 @@ define(function (require, exports, module) {
         return null;
     }
 
-    async function _singleInstanceHandler(args, cwd) {
-        const isPrimary = await Phoenix.app.isPrimaryDesktopPhoenixWindow();
+    async function _singleInstanceHandler(args, cwd, targeted) {
+        // targeted: with project tabs the shell sends the request to one instance only, this one
+        const isPrimary = targeted || await Phoenix.app.isPrimaryDesktopPhoenixWindow();
         if(!isPrimary){
             // only primary phoenix windows can open a new window, else every window is going to make its own
             // window and cause a runaway phoenix window explosion.
@@ -2518,22 +2556,7 @@ define(function (require, exports, module) {
                         raceAgainstTime(_safeNodeTerminate())
                             .finally(()=>{
                                 closeInProgress = false;
-                                // In Electron multi-window case, we must call allowClose() to
-                                // complete the original close request. Calling closeWindow() would
-                                // trigger a new close sequence and cause an infinite loop.
-                                // But for last window, closeWindow() calls quitApp() (no loop),
-                                // and we need it to run quitTimeAppUpdateHandler.
-                                if(window.__ELECTRON__) {
-                                    Phoenix.app.getPhoenixInstanceCount().then(count => {
-                                        if(count === 1) {
-                                            Phoenix.app.closeWindow();
-                                        } else {
-                                            window.electronAPI.allowClose();
-                                        }
-                                    });
-                                } else {
-                                    Phoenix.app.closeWindow();
-                                }
+                                _finishClosingNativeWindow();
                             });
                     });
             }, closeFail=>{
@@ -2676,7 +2699,7 @@ define(function (require, exports, module) {
     CommandManager.register(Strings.CMD_NEW_PROJECT_TAB,             Commands.FILE_NEW_PROJECT_TAB,           handleNewProjectTab, _designModeOpts);
     CommandManager.register(Strings.CMD_NEXT_PROJECT_TAB,            Commands.FILE_NEXT_PROJECT_TAB,          handleNextProjectTab, _designModeOpts);
     CommandManager.register(Strings.CMD_PREVIOUS_PROJECT_TAB,        Commands.FILE_PREVIOUS_PROJECT_TAB,      handlePreviousProjectTab, _designModeOpts);
-    CommandManager.register(quitString,                              Commands.FILE_QUIT,                      handleFileCloseWindow, _designModeOpts);
+    CommandManager.register(quitString,                              Commands.FILE_QUIT,                      handleFileQuit, _designModeOpts);
     CommandManager.register(Strings.CMD_SHOW_IN_TREE,                Commands.NAVIGATE_SHOW_IN_FILE_TREE,     handleShowInTree, _designModeOpts);
 
     // These commands have no UI representation and are only used internally

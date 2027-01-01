@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<!-- The app updater of the desktop app. The desktop shell loads this page once, hidden, when the app starts.
+     It checks for updates, downloads and installs them, and is the page the updater tab of the tab strip
+     shows. It is not part of the editor: see desktop-updater/updater.js. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Updates</title>
+    <link rel="stylesheet" href="desktop-updater/updater.css">
+    <script src="appConfig.js"></script>
+    <script src="thirdparty/requirejs/require.js"></script>
+</head>
+<body>
+    <div class="page"><div class="page-col" id="page"></div></div>
+    <script src="desktop-updater/boot.js"></script>
+</body>
+</html>
