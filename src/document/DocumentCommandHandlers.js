@@ -1812,7 +1812,6 @@ define(function (require, exports, module) {
      * @param {Object} commandData data
      */
     function handleFileCloseWindow(commandData) {
-        _forceQuitIfNeeded();
         return _handleWindowGoingAway(
             commandData,
             function (closeSuccess) {
@@ -2519,30 +2518,13 @@ define(function (require, exports, module) {
     }
 
     let closeInProgress;
-    let closeClickCounter = 0;
-    const CLOSE_TIMER_RESET_INTERVAL = 4000;
-    let closeTimer = setTimeout(()=>{
-        closeClickCounter = 0;
-        closeTimer = null;
-    }, CLOSE_TIMER_RESET_INTERVAL);
 
-    function _forceQuitIfNeeded() {
-        closeClickCounter++;
-        if(closeTimer){
-            clearTimeout(closeTimer);
-        }
-        closeTimer = setInterval(()=>{
-            closeClickCounter = 0;
-            closeTimer = null;
-        }, CLOSE_TIMER_RESET_INTERVAL);
-        if(closeClickCounter >= 2) {
-            // the user clicked the close button 2 times in the last 4 secs, he's desperate, close the window now!.
-            Phoenix.app.closeWindow(true);
-        }
-    }
     function _attachNativeUnloadHandler() {
+        // A second close request while the first is at work (its prompt is open, or it saves state) does
+        // nothing. There used to be a force close on two requests within 4 seconds: it dropped unsaved changes
+        // on a double click, and in a project tab of the desktop shell its request came back as a new close
+        // request, without end. The desktop shell now offers the force close itself, after asking the user.
         Phoenix.app.onCloseWindowRequested(()=>{
-            _forceQuitIfNeeded();
             if(closeInProgress){
                 return false;
             }
