@@ -1,0 +1,119 @@
+/* The updater page of the desktop app, see ../desktop-updater.html. It follows the light or dark theme of
+   Phoenix: the editor tells the page which one (see updater.js), html.light is the light theme. */
+
+@font-face {
+    font-family: "SourceSansPro";
+    src: url("../styles/fonts/SourceSansPro/SourceSansPro-Regular.ttf");
+    font-weight: 400;
+}
+@font-face {
+    font-family: "SourceSansPro";
+    src: url("../styles/fonts/SourceSansPro/SourceSansPro-Semibold.ttf");
+    font-weight: 500 700;
+}
+
+:root {
+    --font-ui: "SourceSansPro", Helvetica, Arial, "Meiryo UI", "MS PGothic", sans-serif;
+    /* the dark theme of Phoenix: the @dark-bc-* colours of styles/brackets_core_ui_variables.less */
+    --page-bg: #2c2c2c;
+    --separator: #343434;
+    --text: #ccc;
+    --text-thin: #fff;
+    --text-quiet: #bbb;
+    --link: #6bbeff;
+    --btn-bg: #3f3f3f;
+    --btn-bg-hover: #595959;
+    --btn-border: #202020;
+    --btn-highlight: rgba(255, 255, 255, .06);
+    --primary-bg: #016dc4;
+    --primary-border: #1474bf;
+    --warn-bg: #c95800;
+    --warn-text: #fff;
+    --code-bg: rgba(255, 255, 255, .08);
+    --bar-bg: rgba(255, 255, 255, .1);
+}
+/* the light theme of Phoenix: the @bc-* colours */
+html.light {
+    --page-bg: #fff;
+    --separator: #dcdfdf;
+    --text: #333;
+    --text-thin: #000;
+    --text-quiet: #777;
+    --link: #0083e8;
+    --btn-bg: #e5e9e9;
+    --btn-bg-hover: #f3f5f5;
+    --btn-border: #b2b5b5;
+    --btn-highlight: rgba(255, 255, 255, .5);
+    --primary-bg: #288edf;
+    --primary-border: #1474bf;
+    --warn-bg: #fdf5cc;
+    --warn-text: #635301;
+    --code-bg: rgba(0, 0, 0, .07);
+    --bar-bg: rgba(0, 0, 0, .12);
+}
+
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--page-bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.page { height: 100%; overflow: auto; }
+/* a plain page, not a dialog: one column with the title, the text, the buttons and the release notes */
+.page-col { max-width: 700px; margin: 0 auto; padding: 40px 32px 60px; }
+.title { margin: 0 0 10px; font-size: 22px; line-height: 30px; font-weight: normal; color: var(--text-thin); }
+.page-col p { margin: 0 0 10px; }
+.buttons { margin: 16px 0 4px; }
+.buttons .btn:first-child { margin-left: 0; }
+
+/* the buttons of Phoenix: .btn and .btn.primary in styles/brackets_patterns_override.less */
+.btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: normal;
+    padding: 4px 12px;
+    margin-left: 5px;
+    border-radius: 3px;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--text);
+    box-shadow: inset 0 1px var(--btn-highlight);
+}
+.btn:hover { background: var(--btn-bg-hover); }
+.btn:focus-visible { outline: none; border-color: #2893ef; box-shadow: 0 0 0 1px #94ceff; }
+.btn.primary { background: var(--primary-bg); border-color: var(--primary-border); color: #fff; }
+.btn.primary:hover { background: var(--primary-bg); filter: brightness(1.12); }
+
+.quiet { color: var(--text-quiet); }
+.progress { height: 6px; border-radius: 3px; background: var(--bar-bg); overflow: hidden; margin: 12px 0 8px; }
+.progress i { display: block; height: 100%; background: var(--primary-bg); transition: width .3s; }
+.warn { padding: 8px 12px; border-radius: 3px; background: var(--warn-bg); color: var(--warn-text); margin-bottom: 12px; }
+
+/* the release notes, markdown rendered to html */
+.notes { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--separator); user-select: text; }
+.notes h1, .notes h2 { font-size: 17px; line-height: 24px; font-weight: 500; color: var(--text-thin); margin: 14px 0 8px; }
+.notes h3, .notes h4 { font-size: 14px; font-weight: 600; color: var(--text-thin); margin: 14px 0 4px; }
+.notes > :first-child { margin-top: 0; }
+.notes ul, .notes ol { margin: 0 0 6px; padding-left: 22px; }
+.notes code { background: var(--code-bg); padding: 1px 5px; border-radius: 3px; font-size: 12.5px; }
+.notes a { color: var(--link); }
+.notes img { max-width: 100%; }
+
+.center { text-align: center; padding: 70px 0 14px; }
+.spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--bar-bg);
+    border-top-color: var(--primary-bg);
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    animation: spin .9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
