@@ -8,7 +8,7 @@ const path = require("path");
 const {buildSystemPrompt, buildEditorContextLine} = require("./ai-system-prompt");
 
 const EVENTS = new Set(["SessionStart", "UserPromptSubmit", "PostCompact", "PreToolUse", "PostToolUse",
-    "PostToolUseFailure", "Stop", "SessionEnd"]);
+    "PostToolUseFailure", "PermissionRequest", "Stop", "SessionEnd"]);
 const EDIT_TOOLS = new Set(["Read", "Edit", "MultiEdit", "Write"]);
 
 /** Resolve the files named by Codex's native patch, including both sides of a rename. */
@@ -77,13 +77,20 @@ async function runHook(session, input, peer) {
         return {};
     }
     if (["SessionStart", "UserPromptSubmit", "PostCompact"].includes(event)) {
-        const context = await peer("getEditorContext", {});
+        // the hook is named so that the editor knows when a turn of the CLI starts
+        const context = await peer("getEditorContext", {hook: event});
         const line = buildEditorContextLine(context, {cli: true});
         const guidance = event === "UserPromptSubmit" || session.cli === "claude" ? "" : buildSystemPrompt({cli: true,
             projectPath: session.projectRoot, scratchDir: session.scratchDir, locale: session.locale}) + "\n\n";
         if (input.session_id) { session.cliSessionId = input.session_id; }
         session.hooksReady = true;
         return {hookSpecificOutput: {hookEventName: event, additionalContext: guidance + line}};
+    }
+    if (event === "PermissionRequest") {
+        // The CLI is about to ask the user for a permission. Phoenix decides nothing here: it only shows that
+        // the session waits, and the CLI goes on to its own prompt.
+        await peer("notifyCliWaiting", {}).catch(() => {});
+        return {};
     }
     if (event === "Stop") {
         if (!input.stop_hook_active) { await peer("notifyCliDone", {}); }
