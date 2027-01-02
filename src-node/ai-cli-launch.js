@@ -59,7 +59,8 @@ async function writeLaunchFiles(session, nodePath = process.execPath) {
     const settings = {hooks: {}};
     // Codex 0.175+ rejects the Claude-only PostToolUseFailure hook at startup.
     const events = session.cli === "claude"
-        ? ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop", "PostCompact"]
+        ? ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest",
+            "Stop", "PostCompact"]
         : ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "PostCompact"];
     const args = [];
     const env = {};
@@ -73,6 +74,7 @@ async function writeLaunchFiles(session, nodePath = process.execPath) {
                     timeout: event === "PreToolUse" ? 30 : 10}
                 : {type: "http", url: session.url.replace(/^ws:/, "http:") + "/hook",
                     headers: {"X-Phoenix-Session": session.sessionId}, timeout: 10}]};
+            // PermissionRequest has no matcher: a prompt for any tool is a wait for the user.
             if (event.includes("ToolUse")) {
                 item.matcher = event === "PreToolUse" ? "Read|Edit|MultiEdit|Write" : "Edit|MultiEdit|Write";
             }

@@ -3721,6 +3721,10 @@ define({
     // Text of the desktop shell (project tab strip, its menus and dialogs). DO NOT EDIT anything between the
     // begin and end markers: it is injected from src-electron/nls/root.json of the phoenix-desktop repository
     // when the translations are run (npm run translateLocal). Change a text there, not here.
+    "DESKTOP_AI_STOP_CONFIRM": "Stop and Close",
+    "DESKTOP_AI_STOP_MESSAGE": "Closing will stop what the AI is doing.",
+    "DESKTOP_AI_STOP_TITLE": "AI is still working in \"{0}\"",
+    "DESKTOP_AI_STOP_TITLE_MANY": "AI is still working in {0} tabs",
     "DESKTOP_ALL_TABS": "All Tabs",
     "DESKTOP_CANCEL": "Cancel",
     "DESKTOP_CLOSE_OTHER_TABS": "Close Other Tabs",
