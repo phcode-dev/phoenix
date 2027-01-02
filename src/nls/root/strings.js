@@ -2432,6 +2432,7 @@ define({
 
     // Emmet
     "DESCRIPTION_EMMET": "true to enable Emmet, else false.",
+    "DESCRIPTION_REOPEN_LAST_TABS_AND_WINDOWS": "true to reopen the windows and project tabs of the last session when the desktop app starts, else false.",
 
     // Hide/Show working set (that is displayed in the sidebar)
     "DESCRIPTION_SHOW_WORKING_SET": "true to show the working set, false to hide it.",
@@ -3741,6 +3742,10 @@ define({
     "DESKTOP_QUIT_ALL_TABS_CONFIRM": "Close All and Quit",
     "DESKTOP_QUIT_ALL_TABS_MESSAGE": "Every project tab in every window will be closed.",
     "DESKTOP_QUIT_ALL_TABS_TITLE": "Close all {0} tabs and quit?",
+    "DESKTOP_REOPEN_SESSION_CONFIRM": "Reopen",
+    "DESKTOP_REOPEN_SESSION_MESSAGE": "The app did not close properly last time. You can reopen the windows and tabs that were open, or start fresh.",
+    "DESKTOP_REOPEN_SESSION_START_FRESH": "Start Fresh",
+    "DESKTOP_REOPEN_SESSION_TITLE": "Reopen your windows and tabs?",
     "DESKTOP_TAB_NOT_RESPONDING_MESSAGE": "You can wait for the tab, or force close it. If you force close, any unsaved changes in the tab will be lost.",
     "DESKTOP_TAB_NOT_RESPONDING_TITLE": "\"{0}\" is not responding",
     "DESKTOP_WAIT": "Wait",

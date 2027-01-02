@@ -924,6 +924,18 @@ Phoenix.app = {
         return window.electronAPI.setTabInfo({strings, locale});
     },
     /**
+     * Tells the shell if it should open the windows and project tabs of this run again at the next start. The
+     * shell keeps the setting, as it decides at start before any instance runs. Does nothing if this instance
+     * is not a project tab.
+     * @param {boolean} reopen
+     */
+    setProjectTabReopenSetting: async function (reopen) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return;
+        }
+        return window.electronAPI.setTabInfo({reopenLastTabsAndWindows: !!reopen});
+    },
+    /**
      * Opens a project folder in a new project tab of this window, or shows the tab that already has it.
      * @param {string} projectVFSPath full path of the project root
      * @return {Promise<string|null>} the label of the Phoenix instance in that tab, or null if this instance

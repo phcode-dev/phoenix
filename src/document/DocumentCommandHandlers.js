@@ -2035,6 +2035,23 @@ define(function (require, exports, module) {
         });
     }
 
+    // The desktop shell opens the windows and project tabs of the last run again. It decides that when the app
+    // starts, before any Phoenix instance runs, so it keeps the setting itself: it is sent at start and when it
+    // changes.
+    const PREF_REOPEN_LAST_TABS_AND_WINDOWS = "reopenLastTabsAndWindows";
+    PreferencesManager.definePreference(PREF_REOPEN_LAST_TABS_AND_WINDOWS, "boolean", true, {
+        description: Strings.DESCRIPTION_REOPEN_LAST_TABS_AND_WINDOWS
+    });
+    function _sendReopenSettingToProjectTabShell() {
+        if(!Phoenix.isNativeApp) {
+            return;
+        }
+        const reopen = PreferencesManager.get(PREF_REOPEN_LAST_TABS_AND_WINDOWS) !== false;
+        Phoenix.app.setProjectTabReopenSetting(reopen).catch(err => {
+            console.error("Error sending the reopen setting to the project tab shell", err);
+        });
+    }
+
     function handleNewProjectTab() {
         return Phoenix.app.newProjectTab();
     }
@@ -2708,6 +2725,8 @@ define(function (require, exports, module) {
     DocumentManager.on("dirtyFlagChange", _reportUnsavedChangesToProjectTab);
     if(Phoenix.isNativeApp) {
         AppInit.appReady(_sendStringsToProjectTabShell);
+        AppInit.appReady(_sendReopenSettingToProjectTabShell);
+        PreferencesManager.on("change", PREF_REOPEN_LAST_TABS_AND_WINDOWS, _sendReopenSettingToProjectTabShell);
     }
     DocumentManager.on("fileNameChange", handleCurrentFileChange);
     MainViewManager.on("currentFileChange", handleCurrentFileChange);
