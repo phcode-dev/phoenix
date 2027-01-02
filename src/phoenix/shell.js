@@ -913,6 +913,23 @@ Phoenix.app = {
         return window.electronAPI.setTabInfo({hasUnsavedChanges: !!hasUnsavedChanges});
     },
     /**
+     * Tells the shell what the AI of this instance is doing, which it shows as a ring on the project tab.
+     * Does nothing if this instance is not a project tab.
+     * @param {string} aiStatus what it does now: "working", "waiting" (it needs an answer of the user) or ""
+     * @param {string} [aiResult] "done" or "error" when a turn just ended. The shell shows it until the tab
+     *     is looked at.
+     */
+    setProjectTabAIStatus: async function (aiStatus, aiResult) {
+        if(!(await Phoenix.app.isProjectTab())){
+            return;
+        }
+        const info = {aiStatus: aiStatus || ""};
+        if(aiResult){
+            info.aiResult = aiResult;
+        }
+        return window.electronAPI.setTabInfo(info);
+    },
+    /**
      * Gives the shell its user visible text (tab strip tooltips, tab menus, tab limit dialogs) in the language
      * of this instance. The shell saves it and starts with it the next time; it shows English for what it was
      * never given. Does nothing if this instance is not a project tab.

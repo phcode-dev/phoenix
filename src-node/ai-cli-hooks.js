@@ -77,7 +77,8 @@ async function runHook(session, input, peer) {
         return {};
     }
     if (["SessionStart", "UserPromptSubmit", "PostCompact"].includes(event)) {
-        const context = await peer("getEditorContext", {});
+        // the hook is named so that the editor knows when a turn of the CLI starts
+        const context = await peer("getEditorContext", {hook: event});
         const line = buildEditorContextLine(context, {cli: true});
         const guidance = event === "UserPromptSubmit" || session.cli === "claude" ? "" : buildSystemPrompt({cli: true,
             projectPath: session.projectRoot, scratchDir: session.scratchDir, locale: session.locale}) + "\n\n";
