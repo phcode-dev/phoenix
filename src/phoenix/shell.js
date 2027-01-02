@@ -540,6 +540,8 @@ Phoenix.app = {
                         return;
                     }
                     window.__TAURI__.event.emit('scheme-request-received', {fileURLArray: filesURLList});
+                }).catch(err => {
+                    console.error("Error handling files opened from the macOS finder", err);
                 });
             });
         } else if(window.__ELECTRON__){
