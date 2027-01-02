@@ -384,7 +384,9 @@ define(function (require, exports, module) {
                 windowTitle = StringUtils.format(WINDOW_TITLE_STRING_NO_DOC, projectName, brackets.config.app_title);
             }
         }
-        Phoenix.app.setWindowTitle(windowTitle);
+        Phoenix.app.setWindowTitle(windowTitle).catch(err => {
+            console.error("Error setting the window title", err);
+        });
     }
 
     /**
@@ -1837,8 +1839,11 @@ define(function (require, exports, module) {
      * extensionsIntegrated/appUpdater/main.js). Other Electron windows count the instances themselves.
      */
     function _finishClosingNativeWindow() {
+        const closeFailed = err => {
+            console.error("Error closing the window", err);
+        };
         if(!window.__ELECTRON__) {
-            Phoenix.app.closeWindow();
+            Phoenix.app.closeWindow().catch(closeFailed);
             return;
         }
         Phoenix.app.isProjectTab().then(isTab => {
@@ -1848,14 +1853,13 @@ define(function (require, exports, module) {
             }
             // closeWindow() would start a new close sequence and loop, except in the last window, where it
             // quits the app.
-            Phoenix.app.getPhoenixInstanceCount().then(count => {
+            return Phoenix.app.getPhoenixInstanceCount().then(count => {
                 if(count === 1) {
-                    Phoenix.app.closeWindow();
-                } else {
-                    window.electronAPI.allowClose();
+                    return Phoenix.app.closeWindow();
                 }
+                window.electronAPI.allowClose();
             });
-        });
+        }).catch(closeFailed);
     }
 
     /**
@@ -1883,7 +1887,9 @@ define(function (require, exports, module) {
 
     async function newPhoenixWindow(cliArgsArray = null, cwd=null) {
         const {width, height} = await brackets.app.getWindowSize();
-        Phoenix.app.openNewPhoenixEditorWindow(width, height, cliArgsArray, cwd);
+        Phoenix.app.openNewPhoenixEditorWindow(width, height, cliArgsArray, cwd).catch(err => {
+            console.error("Error opening a new window", err);
+        });
     }
 
     async function _fileExists(fullPath) {
